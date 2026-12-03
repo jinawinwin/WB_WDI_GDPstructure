@@ -1,4 +1,4 @@
-# WDI 4.2 세계 경제의 부가가치 구조
+# World Development Indicators: Structure of value added
 
 세계은행 World Development Indicators의 표 4.2를 바탕으로 명목 GDP와 농림어업·산업·제조업·서비스업의 GDP 비중을 비교합니다.
 

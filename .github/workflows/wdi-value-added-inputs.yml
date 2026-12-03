@@ -1,0 +1,52 @@
+name: Extract WDI value-added calculation inputs
+on:
+  push:
+    branches: [wdi-value-added-inputs]
+    paths: [.github/workflows/wdi-value-added-inputs.yml]
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the official WDI bulk data
+        run: |
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 150 \
+            --output "$RUNNER_TEMP/WDI_CSV.zip" \
+            https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip
+      - name: Extract nominal GDP, sector value added and published shares
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          from fetch_annual import read_archive
+          snapshot = json.loads(Path("snapshot.json").read_text(encoding="utf-8"))
+          snapshot["indicators"] += [
+              ["Agriculture, value added", "농림어업 부가가치", "NV.AGR.TOTL.CD", "current US$"],
+              ["Industry, value added", "산업 부가가치", "NV.IND.TOTL.CD", "current US$"],
+              ["Manufacturing, value added", "제조업 부가가치", "NV.IND.MANF.CD", "current US$"],
+              ["Services, value added", "서비스업 부가가치", "NV.SRV.TOTL.CD", "current US$"],
+          ]
+          archive = Path(os.environ["RUNNER_TEMP"]) / "WDI_CSV.zip"
+          payload = read_archive(archive, snapshot)
+          with archive.open("rb") as src:
+              payload["bulk_archive_sha256"] = hashlib.file_digest(src, "sha256").hexdigest()
+          out = Path("build/wdi-calculation-inputs.json")
+          out.parent.mkdir(exist_ok=True)
+          out.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
+          assert len(payload["indicators"]) == 9
+          assert payload["from"] == 1980 and payload["to"] == 2025
+          print("Validated nine WDI indicators for 1980–2025.")
+          PY
+      - name: Upload the calculation inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: WDI_4_2_calculation_inputs
+          path: build/wdi-calculation-inputs.json
+          if-no-files-found: error

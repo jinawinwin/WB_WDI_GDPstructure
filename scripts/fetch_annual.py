@@ -100,23 +100,16 @@ def read_archive(archive, snapshot):
     known = {item[0] for item in snapshot["all"]}
     years = [str(year) for year in range(snapshot["from"], snapshot["to"] + 1)]
     with ZipFile(archive) as bundle:
-        filename = next(
-            (name for name in bundle.namelist() if Path(name).name.lower() in {"wdicsv.csv", "wdidata.csv"}),
-            None,
-        )
+        names = {Path(name).name.lower(): name for name in bundle.namelist()}
+        filename = names.get("wdicsv.csv") or names.get("wdidata.csv")
         if filename is None:
-            raise ValueError(f"The bulk archive has no WDI observations CSV: {bundle.namelist()}")
+            raise ValueError("No WDICSV.csv or WDIData.csv in the World Bank archive")
         with bundle.open(filename) as stream, io.TextIOWrapper(stream, encoding="utf-8-sig", newline="") as source:
+            reader = csv.DictReader(source)
             required = {"Country Code", "Indicator Code", *years}
-            updated = ""
-            for header in csv.reader(source):
-                if len(header) > 1 and header[0].strip().lower() == "last updated date":
-                    updated = header[1].strip()
-                if required.issubset(header):
-                    break
-            else:
+            if not required.issubset(reader.fieldnames or []):
                 raise ValueError("The bulk archive is missing country, indicator or year columns")
-            for row in csv.DictReader(source, fieldnames=header):
+            for row in reader:
                 code, indicator = row["Country Code"], row["Indicator Code"]
                 if code not in known or indicator not in rows:
                     continue
@@ -126,7 +119,7 @@ def read_archive(archive, snapshot):
                         "countryiso3code": code, "date": year, "indicator": {"id": indicator},
                         "value": float(value) if value else None,
                     })
-    return panel(snapshot, [(updated, rows[indicator]) for indicator in indicators], BULK)
+    return panel(snapshot, [("", rows[indicator]) for indicator in indicators], BULK)
 
 
 def main():

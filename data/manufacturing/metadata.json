@@ -1,0 +1,97 @@
+{
+  "id": "manufacturing",
+  "table": "4.3",
+  "title": "Structure of manufacturing",
+  "from": 1980,
+  "to": 2025,
+  "retrieved": "2026-12-03",
+  "source": "https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip",
+  "sourceSha256": "abbe23673c4e33387e8a7bd02fe31ca26fff841377fa5ce855c18094b1ec52af",
+  "economiesInScope": 229,
+  "indicators": [
+    "NV.IND.MANF.CD",
+    "NV.MNF.FBTO.ZS.UN",
+    "NV.MNF.TXTL.ZS.UN",
+    "NV.MNF.MTRN.ZS.UN",
+    "NV.MNF.CHEM.ZS.UN",
+    "NV.MNF.OTHR.ZS.UN"
+  ],
+  "units": [
+    "current US$",
+    "% of manufacturing value added",
+    "% of manufacturing value added",
+    "% of manufacturing value added",
+    "% of manufacturing value added",
+    "% of manufacturing value added"
+  ],
+  "display": [
+    {
+      "unit": "USD billion",
+      "divisor": 1000000000
+    },
+    {
+      "unit": "% of manufacturing value added",
+      "divisor": 1
+    },
+    {
+      "unit": "% of manufacturing value added",
+      "divisor": 1
+    },
+    {
+      "unit": "% of manufacturing value added",
+      "divisor": 1
+    },
+    {
+      "unit": "% of manufacturing value added",
+      "divisor": 1
+    },
+    {
+      "unit": "% of manufacturing value added",
+      "divisor": 1
+    }
+  ],
+  "coverage": {
+    "NV.IND.MANF.CD": {
+      "sourceStatus": "listed",
+      "observations": 7523,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 141
+    },
+    "NV.MNF.FBTO.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 4498,
+      "first": 1980,
+      "latest": 2024,
+      "observations2025": 0
+    },
+    "NV.MNF.TXTL.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 4470,
+      "first": 1980,
+      "latest": 2024,
+      "observations2025": 0
+    },
+    "NV.MNF.MTRN.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 4156,
+      "first": 1980,
+      "latest": 2024,
+      "observations2025": 0
+    },
+    "NV.MNF.CHEM.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 4211,
+      "first": 1980,
+      "latest": 2024,
+      "observations2025": 0
+    },
+    "NV.MNF.OTHR.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 4562,
+      "first": 1980,
+      "latest": 2024,
+      "observations2025": 0
+    }
+  }
+}

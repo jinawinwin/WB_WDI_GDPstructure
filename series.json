@@ -1,0 +1,83 @@
+[
+  {
+    "id":"value-added","group":"value-added","number":"4.2","title":"Structure of value added","folder":"data/value-added","default":[2015,2024],
+    "note":"제조업은 산업에 포함됩니다. 농림어업·산업·서비스업의 비중 합계는 순생산물세 등의 영향으로 100%와 다를 수 있습니다.",
+    "metrics":[
+      ["NY.GDP.MKTP.CD","GDP","명목 GDP","USD billion",1000000000],
+      ["NV.AGR.TOTL.ZS","Agriculture, forestry and fishing","농림어업","% of GDP",1],
+      ["NV.IND.TOTL.ZS","Industry, including construction","산업(건설 포함)","% of GDP",1],
+      ["NV.IND.MANF.ZS","Manufacturing","제조업","% of GDP",1],
+      ["NV.SRV.TOTL.ZS","Services","서비스업","% of GDP",1]
+    ]
+  },
+  {
+    "id":"manufacturing","group":"manufacturing","number":"4.3","title":"Structure of manufacturing","folder":"data/manufacturing","default":[2010,2022],
+    "note":"업종 비중의 분모는 제조업 부가가치입니다. 업종별 통계의 마지막 관측연도는 국가마다 다릅니다.",
+    "metrics":[
+      ["NV.IND.MANF.CD","Manufacturing value added","제조업 부가가치","USD billion",1000000000],
+      ["NV.MNF.FBTO.ZS.UN","Food, beverages and tobacco","식품·음료·담배","% of manufacturing value added",1],
+      ["NV.MNF.TXTL.ZS.UN","Textiles and clothing","섬유·의류","% of manufacturing value added",1],
+      ["NV.MNF.MTRN.ZS.UN","Machinery and transport equipment","기계·운송장비","% of manufacturing value added",1],
+      ["NV.MNF.CHEM.ZS.UN","Chemicals","화학","% of manufacturing value added",1],
+      ["NV.MNF.OTHR.ZS.UN","Other manufacturing","기타 제조업","% of manufacturing value added",1]
+    ]
+  },
+  {
+    "id":"merchandise-exports","group":"merchandise","side":"Exports","number":"4.4","title":"Structure of merchandise exports","folder":"data/merchandise/exports",
+    "note":"금액은 WTO 상품 수출 총액이며, 품목 비중은 WDI의 UN Comtrade 계열입니다.",
+    "metrics":[
+      ["TX.VAL.MRCH.CD.WT","Merchandise exports","상품 수출액","USD million",1000000],
+      ["TX.VAL.FOOD.ZS.UN","Food","식품","% of merchandise exports",1],
+      ["TX.VAL.AGRI.ZS.UN","Agricultural raw materials","농업 원자재","% of merchandise exports",1],
+      ["TX.VAL.FUEL.ZS.UN","Fuels","연료","% of merchandise exports",1],
+      ["TX.VAL.MMTL.ZS.UN","Ores and metals","광석·금속","% of merchandise exports",1],
+      ["TX.VAL.MANF.ZS.UN","Manufactures","공산품","% of merchandise exports",1]
+    ]
+  },
+  {
+    "id":"merchandise-imports","group":"merchandise","side":"Imports","number":"4.5","title":"Structure of merchandise imports","folder":"data/merchandise/imports",
+    "note":"금액은 WTO 상품 수입 총액이며, 품목 비중은 WDI의 UN Comtrade 계열입니다.",
+    "metrics":[
+      ["TM.VAL.MRCH.CD.WT","Merchandise imports","상품 수입액","USD million",1000000],
+      ["TM.VAL.FOOD.ZS.UN","Food","식품","% of merchandise imports",1],
+      ["TM.VAL.AGRI.ZS.UN","Agricultural raw materials","농업 원자재","% of merchandise imports",1],
+      ["TM.VAL.FUEL.ZS.UN","Fuels","연료","% of merchandise imports",1],
+      ["TM.VAL.MMTL.ZS.UN","Ores and metals","광석·금속","% of merchandise imports",1],
+      ["TM.VAL.MANF.ZS.UN","Manufactures","공산품","% of merchandise imports",1]
+    ]
+  },
+  {
+    "id":"service-exports","group":"services","side":"Exports","number":"4.6","title":"Structure of service exports","folder":"data/services/exports",
+    "note":"비중의 분모는 상업서비스 수출액입니다. 기타 상업서비스에는 컴퓨터·정보·통신 등이 포함됩니다.",
+    "metrics":[
+      ["TX.VAL.SERV.CD.WT","Commercial service exports","상업서비스 수출액","USD million",1000000],
+      ["TX.VAL.TRAN.ZS.WT","Transport services","운송","% of commercial service exports",1],
+      ["TX.VAL.TRVL.ZS.WT","Travel services","여행","% of commercial service exports",1],
+      ["TX.VAL.INSF.ZS.WT","Insurance and financial services","보험·금융","% of commercial service exports",1],
+      ["TX.VAL.OTHR.ZS.WT","Computer, information, communications and other commercial services","기타 상업서비스","% of commercial service exports",1]
+    ]
+  },
+  {
+    "id":"service-imports","group":"services","side":"Imports","number":"4.7","title":"Structure of service imports","folder":"data/services/imports",
+    "note":"비중의 분모는 상업서비스 수입액입니다. 기타 상업서비스에는 컴퓨터·정보·통신 등이 포함됩니다.",
+    "metrics":[
+      ["TM.VAL.SERV.CD.WT","Commercial service imports","상업서비스 수입액","USD million",1000000],
+      ["TM.VAL.TRAN.ZS.WT","Transport services","운송","% of commercial service imports",1],
+      ["TM.VAL.TRVL.ZS.WT","Travel services","여행","% of commercial service imports",1],
+      ["TM.VAL.INSF.ZS.WT","Insurance and financial services","보험·금융","% of commercial service imports",1],
+      ["TM.VAL.OTHR.ZS.WT","Computer, information, communications and other commercial services","기타 상업서비스","% of commercial service imports",1]
+    ]
+  },
+  {
+    "id":"demand","group":"demand","number":"4.8","title":"Structure of demand","folder":"data/demand","default":[2015,2024],
+    "note":"최종소비지출에는 정부와 가계·가계봉사 비영리단체(NPISH)의 소비가 포함됩니다. 지표는 각각 GDP 대비 비중이며 합산용이 아닙니다.",
+    "metrics":[
+      ["NE.CON.TOTL.ZS","Final consumption expenditure","최종소비지출","% of GDP",1],
+      ["NE.CON.GOVT.ZS","General government final consumption expenditure","정부소비","% of GDP",1],
+      ["NE.CON.PRVT.ZS","Households and NPISHs final consumption expenditure","가계·NPISH 소비","% of GDP",1],
+      ["NE.GDI.TOTL.ZS","Gross capital formation","총자본형성","% of GDP",1],
+      ["NE.EXP.GNFS.ZS","Exports of goods and services","재화·서비스 수출","% of GDP",1],
+      ["NE.IMP.GNFS.ZS","Imports of goods and services","재화·서비스 수입","% of GDP",1]
+    ]
+  }
+]

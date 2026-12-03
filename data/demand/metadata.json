@@ -1,0 +1,97 @@
+{
+  "id": "demand",
+  "table": "4.8",
+  "title": "Structure of demand",
+  "from": 1980,
+  "to": 2025,
+  "retrieved": "2026-12-03",
+  "source": "https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip",
+  "sourceSha256": "abbe23673c4e33387e8a7bd02fe31ca26fff841377fa5ce855c18094b1ec52af",
+  "economiesInScope": 229,
+  "indicators": [
+    "NE.CON.TOTL.ZS",
+    "NE.CON.GOVT.ZS",
+    "NE.CON.PRVT.ZS",
+    "NE.GDI.TOTL.ZS",
+    "NE.EXP.GNFS.ZS",
+    "NE.IMP.GNFS.ZS"
+  ],
+  "units": [
+    "% of GDP",
+    "% of GDP",
+    "% of GDP",
+    "% of GDP",
+    "% of GDP",
+    "% of GDP"
+  ],
+  "display": [
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    }
+  ],
+  "coverage": {
+    "NE.CON.TOTL.ZS": {
+      "sourceStatus": "listed",
+      "observations": 7090,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 133
+    },
+    "NE.CON.GOVT.ZS": {
+      "sourceStatus": "listed",
+      "observations": 7595,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 139
+    },
+    "NE.CON.PRVT.ZS": {
+      "sourceStatus": "listed",
+      "observations": 7598,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 138
+    },
+    "NE.GDI.TOTL.ZS": {
+      "sourceStatus": "listed",
+      "observations": 7576,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 138
+    },
+    "NE.EXP.GNFS.ZS": {
+      "sourceStatus": "listed",
+      "observations": 7873,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 148
+    },
+    "NE.IMP.GNFS.ZS": {
+      "sourceStatus": "listed",
+      "observations": 7884,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 148
+    }
+  }
+}

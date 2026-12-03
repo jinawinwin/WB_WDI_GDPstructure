@@ -1,412 +1,410 @@
 "use strict";
 
-const settings = JSON.parse(document.getElementById("wdi-data").textContent);
-const byId = id => document.getElementById(id);
-const fields = settings.indicators;
-const years = Array.from({length: settings.to - settings.from + 1}, (_, i) => settings.from + i);
-const apiBase = "https://api.worldbank.org/v2/country/all/indicator/";
-const rowById = new Map(settings.rows.map(row => [row[0], row[4]]));
-const format = new Intl.NumberFormat("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
-const knownAliases = {KOR: "한국 대한민국 South Korea", PRK: "북한 North Korea", USA: "미국", JPN: "일본", CHN: "중국", WLD: "세계 전세계", LCN: "라틴아메리카 중남미 LAC"};
-const aggregate = row => row[2] === "Aggregates";
-const valueAt = (series, year, index) => series?.[year]?.[index] ?? null;
-let active = null;
-let pending;
-let sortKey = null;
-let sortDescending = true;
+const catalog = JSON.parse(document.getElementById("wdi-data").textContent);
+const years = Array.from({length: catalog.to - catalog.from + 1}, (_, i) => catalog.from + i);
+const tables = new Map(catalog.series.map(table => [table.id, table]));
+const entities = new Map(catalog.all.map(row => [row[0], row]));
+const groups = [
+  ["value-added", "Value added", "value-added"],
+  ["manufacturing", "Manufacturing", "manufacturing"],
+  ["merchandise", "Merchandise", "merchandise-exports"],
+  ["services", "Services", "service-exports"],
+  ["demand", "Demand", "demand"],
+];
+const aliases = {KOR: "한국 대한민국 South Korea", PRK: "북한 North Korea", USA: "미국",
+  JPN: "일본", CHN: "중국", WLD: "세계 전세계", LCN: "라틴아메리카 중남미 LAC"};
+const num = new Intl.NumberFormat("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const signNum = new Intl.NumberFormat("en-US", {signDisplay: "exceptZero", maximumFractionDigits: 1});
+const pageSize = 20;
+const cache = new Map();
+const savedOptions = new Map();
+const $ = id => document.getElementById(id);
+const state = {table: null, data: null, page: 0, sort: null, descending: true};
+let navigation = 0, noticeTimer, gridRows = [];
 
-function options(id, entries, selected) {
-  byId(id).replaceChildren(...entries.map(([key, label]) => new Option(label, key, false, String(key) === String(selected))));
+const countryLabel = code => entities.get(code)?.[1] ?? code;
+const isAggregate = row => row[2] === "Aggregates";
+const contentCells = (name, label) => {
+  const cell = document.createElement(name);
+  cell.textContent = label;
+  return cell;
+};
+const fmt = value => value === null ? "–" : num.format(value);
+
+function selectOptions(id, items, value) {
+  const select = $(id);
+  select.replaceChildren(...items.map(([v, label]) => new Option(label, v, false, String(v) === String(value))));
 }
 
-function textNode(tag, label, className) {
-  const element = document.createElement(tag);
-  element.textContent = label;
-  if (className) element.className = className;
-  return element;
+function navLink(id, label, active) {
+  const link = contentCells("a", label);
+  link.href = "#" + id;
+  if (active) link.setAttribute("aria-current", "page");
+  return link;
 }
 
-function setStatus(label, error = false) {
-  byId("status").textContent = label;
-  byId("status").dataset.error = String(error);
+function renderNavigation(table) {
+  $("topics").replaceChildren(...groups.map(([id, label, start]) =>
+    navLink(table.group === id ? table.id : start, label, table.group === id)));
+  const subs = [...tables.values()].filter(candidate => candidate.group === table.group && candidate.side);
+  $("directions").hidden = !subs.length;
+  $("directions").replaceChildren(...subs.map(candidate => navLink(candidate.id, candidate.side, candidate.id === table.id)));
+  $("table-number").textContent = table.number;
+  $("table-title").textContent = table.title;
+  $("table-note").textContent = table.note;
+  $("source").href = "https://wdi.worldbank.org/table/" + table.number;
+  $("original").hidden = table.id !== "value-added";
 }
 
-function currentRows() {
-  const yearA = Number(byId("year-a").value);
-  const yearB = Number(byId("year-b").value);
-  const selection = byId("region").value;
-  const query = byId("search").value.trim().toLocaleLowerCase();
-  const dataset = active ? settings.all : settings.rows;
-  const rows = dataset.filter(row => {
-    const [code, name, region, income] = row;
-    const [kind, filter] = selection.split("|");
-    const match = kind === "all" || (kind === "aggregate" && aggregate(row))
-      || (kind === "country" && !aggregate(row))
-      || (kind === "region" && region === filter)
-      || (kind === "income" && income === filter);
-    return match && (!query || [code, name, knownAliases[code]].some(term => term?.toLocaleLowerCase().includes(query)));
-  }).map(row => {
-    const values = fields.flatMap((_, i) => [getValue(row[0], yearA, i), getValue(row[0], yearB, i)]);
-    return {row, values};
-  });
-  if (sortKey !== null) {
-    rows.sort((first, second) => {
-      const a = first.values[sortKey], b = second.values[sortKey];
-      if (a === null || b === null) return Number(a === null) - Number(b === null);
-      return sortDescending ? b - a : a - b;
-    });
+async function fetchTable(table) {
+  if (cache.has(table.id)) return cache.get(table.id);
+  const response = await fetch(table.folder + "/annual.json.gz", {signal: AbortSignal.timeout(25000)});
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const stream = new Blob([bytes]).stream();
+  const decoded = bytes[0] === 31 && bytes[1] === 139 ? stream.pipeThrough(new DecompressionStream("gzip")) : stream;
+  const payload = await new Response(decoded).json();
+  const expected = table.metrics.map(metric => metric[0]);
+  if (payload.id !== table.id || payload.from !== catalog.from || payload.to !== catalog.to ||
+      payload.economiesInScope !== catalog.all.length || JSON.stringify(payload.indicators) !== JSON.stringify(expected)) {
+    throw new Error("The dataset does not match this WDI table.");
   }
-  return {yearA, yearB, rows};
-}
-
-function getValue(code, year, index) {
-  if (active) {
-    const raw = valueAt(active.values[code], year, index);
-    return raw === null ? null : index === 0 ? raw / 1e9 : raw;
+  if (!payload.values || !payload.coverage) throw new Error("The dataset is incomplete.");
+  const index = new Map();
+  for (const [code, rows] of Object.entries(payload.values)) {
+    if (!entities.has(code)) throw new Error("Unexpected economy.");
+    const annual = new Map();
+    for (const [year, ...values] of rows) {
+      if (!years.includes(year) || annual.has(year) || values.length !== expected.length ||
+          values.some(value => value !== null && !Number.isFinite(value))) throw new Error("Invalid WDI observation.");
+      annual.set(year, values);
+    }
+    index.set(code, annual);
   }
-  const yearIndex = settings.tableYears.indexOf(year);
-  return yearIndex < 0 ? null : rowById.get(code)?.[index * 2 + yearIndex] ?? null;
+  const result = {meta: payload, index};
+  cache.set(table.id, result);
+  return result;
 }
 
-function appendValues(row, values, paired = false) {
-  values.forEach((value, index) => {
-    const cell = textNode("td", value === null ? "–" : format.format(value), value === null ? "nil" : "");
-    if (value === null) cell.setAttribute("aria-label", "관측값 없음");
-    if (paired && index % 2) cell.classList.add("year-b");
-    row.append(cell);
+async function showTable(id) {
+  const table = tables.get(id);
+  if (!table) return;
+  const request = ++navigation;
+  const previous = state.table;
+  if (state.data && previous) savedOptions.set(previous.id, [$("year-a").value, $("year-b").value, $("metric").value]);
+  state.table = table;
+  state.data = null;
+  state.page = 0;
+  state.sort = null;
+  $("content").hidden = true;
+  $("download-dock").hidden = true;
+  $("failure").hidden = true;
+  $("retrieved").textContent = "";
+  $("status").textContent = "데이터를 불러오는 중입니다.";
+  renderNavigation(table);
+  try {
+    const data = await fetchTable(table);
+    if (request !== navigation) return;
+    state.data = data;
+    const defaults = table.default ?? [2015, 2023];
+    const inherited = previous?.group === table.group ? savedOptions.get(previous.id) : null;
+    const [yearA, yearB, metric] = inherited ?? savedOptions.get(table.id) ??
+      [...defaults, table.metrics.findIndex(row => row[4] === 1)];
+    selectOptions("year-a", years.map(year => [year, year]), yearA);
+    selectOptions("year-b", years.map(year => [year, year]), yearB);
+    selectOptions("metric", table.metrics.map((row, i) => [i, row[2] + " (" + row[3] + ")"]), metric);
+    $("status").textContent = `${catalog.from}~${catalog.to}년 / ${catalog.all.length}개 국가·경제권 및 집계`;
+    $("retrieved").textContent = "WDI 자료 수집 " + data.meta.retrieved;
+    $("content").hidden = false;
+    $("download-dock").hidden = false;
+    renderCoverage();
+    renderAll();
+  } catch (error) {
+    if (request !== navigation) return;
+    $("status").textContent = "자료 읽기 실패";
+    $("failure").hidden = false;
+    console.error(error);
+  }
+}
+
+function rawValue(code, year, metric) {
+  return state.data.index.get(code)?.get(year)?.[metric] ?? null;
+}
+
+function displayValue(code, year, metric) {
+  const value = rawValue(code, year, metric);
+  return value === null ? null : value / state.table.metrics[metric][4];
+}
+
+function getYears() { return [Number($("year-a").value), Number($("year-b").value)]; }
+
+function scopeRows() {
+  const option = $("scope").value;
+  if (option === "economies") return catalog.all.filter(row => !isAggregate(row));
+  if (option === "aggregates") return catalog.all.filter(isAggregate);
+  if (option.startsWith("region|")) return catalog.all.filter(row => row[2] === option.slice(7));
+  if (option.startsWith("income|")) return catalog.all.filter(row => row[3] === option.slice(7));
+  return catalog.all;
+}
+
+function renderPlots() {
+  if (!state.data) return;
+  const selected = $("economy").value, metric = Number($("metric").value), [a, b] = getYears();
+  const measure = state.table.metrics[metric];
+  const selection = [selected, $("peer").value].filter(Boolean);
+  const points = selection.map(code => ({name: countryLabel(code), values: years.map(year => displayValue(code, year, metric))}));
+  const now = displayValue(selected, b, metric), then = displayValue(selected, a, metric);
+  const change = now === null || then === null ? null : now - then;
+  const unit = measure[4] === 1 ? "%" : measure[3];
+  $("metrics").replaceChildren(...[
+    [a + "년 " + measure[2], fmt(then), unit],
+    [b + "년 " + measure[2], fmt(now), unit],
+    [a + "→" + b + " 변화", change === null ? "–" : signNum.format(change), measure[4] === 1 ? "%p" : unit],
+  ].map(([title, value, suffix]) => {
+    const box = document.createElement("dl");
+    box.className = "metric";
+    const caption = contentCells("dt", title);
+    const valueBox = contentCells("dd", value);
+    if (value !== "–") valueBox.append(contentCells("small", suffix));
+    box.append(caption, valueBox);
+    return box;
+  }));
+  $("trend-note").textContent = measure[2] + " / " + measure[3];
+  $("trend").setAttribute("aria-label", points.map(point => point.name).join(", ") + " " + measure[2] + " 장기 추이");
+  $("trend-legend").replaceChildren(...points.map((point, j) => {
+    const label = document.createElement("span"), marker = document.createElement("i");
+    marker.style.backgroundColor = economyPlots.palette[j];
+    label.append(marker, point.name);
+    return label;
+  }));
+  function showPoint(index) {
+    $("trend-hover").textContent = index === null ? "" : years[index] + "년 / " +
+      points.map(p => p.name + " " + fmt(p.values[index])).join(" · ");
+  }
+  showPoint(null);
+  economyPlots.trend($("trend"), years, points, [a, b], showPoint);
+
+  const rank = $("bar-mode").value === "rank";
+  const items = rank
+    ? scopeRows().filter(row => !isAggregate(row)).map(([code]) => ({label: countryLabel(code), values: [displayValue(code, b, metric)]}))
+      .filter(item => item.values[0] !== null).sort((first, second) => second.values[0] - first.values[0]).slice(0, 8)
+    : state.table.metrics.flatMap((row, i) => row[4] === 1
+      ? [{label: row[2], values: [displayValue(selected, a, i), displayValue(selected, b, i)]}] : []);
+  $("bar-title").textContent = rank ? "상위 국가" : "부문별 비중";
+  $("bar-note").textContent = rank ? b + "년 " + measure[2] + " / " + $("scope").selectedOptions[0].text
+    : countryLabel(selected) + " / " + a + "년과 " + b + "년";
+  $("bars").setAttribute("aria-label", $("bar-title").textContent + " " + $("bar-note").textContent);
+  economyPlots.bars($("bars"), items, rank ? null : [a, b], rank ? "비교 범위에 공표된 수치가 없습니다." : "두 연도의 부문별 비중이 공표되지 않았습니다.");
+}
+
+function getTableRows() {
+  const [a, b] = getYears();
+  const all = state.table.metrics;
+  if ($("table-mode").value === "annual") {
+    const code = $("economy").value;
+    return years.slice().reverse().map(year => ({
+      label: String(year), values: all.map((_, i) => displayValue(code, year, i)),
+    }));
+  }
+  const search = $("query").value.trim().toLowerCase();
+  const rows = scopeRows().filter(row => !search || [row[0], row[1], aliases[row[0]]].some(value =>
+    value && value.toLowerCase().includes(search))).map(row => ({
+    label: row[1], code: row[0], aggregate: isAggregate(row),
+    values: all.flatMap((_, i) => [displayValue(row[0], a, i), displayValue(row[0], b, i)]),
+  }));
+  if (state.sort !== null) rows.sort((left, right) => {
+    const x = left.values[state.sort], y = right.values[state.sort];
+    if (x === null || y === null) return Number(x === null) - Number(y === null);
+    return state.descending ? y - x : x - y;
   });
+  return rows;
 }
 
-function renderComparison() {
-  const {yearA, yearB, rows} = currentRows();
-  const head = document.createElement("thead");
-  const groups = document.createElement("tr");
-  const headings = document.createElement("tr");
-  const economy = textNode("th", "국가·지역", "row-title");
-  economy.rowSpan = 2;
-  economy.scope = "col";
-  groups.append(economy);
-  fields.forEach(([, label, , unit], index) => {
-    const group = textNode("th", label, "year-b");
-    group.colSpan = 2;
-    group.scope = "colgroup";
-    group.append(textNode("small", unit));
-    groups.append(group);
-    [yearA, yearB].forEach((year, offset) => {
-      const key = index * 2 + offset;
-      const cell = textNode("th", "", offset ? "year-b" : "");
-      cell.scope = "col";
-      const selected = key === sortKey;
-      if (selected) cell.setAttribute("aria-sort", sortDescending ? "descending" : "ascending");
-      const button = textNode("button", year + (selected ? (sortDescending ? " ↓" : " ↑") : ""));
-      button.type = "button";
-      button.setAttribute("aria-label", label + " " + year + "년 정렬");
-      button.addEventListener("click", () => {
-        sortDescending = key === sortKey ? !sortDescending : true;
-        sortKey = key;
-        renderComparison();
-        byId("comparison").querySelectorAll("thead button")[key].focus();
+function columnTitles() {
+  if ($("table-mode").value === "annual") return ["연도", ...state.table.metrics.map(row => row[2] + " (" + row[3] + ")")];
+  return ["국가·지역", ...state.table.metrics.flatMap(row => getYears().map(year => row[2] + " " + year + " (" + row[3] + ")"))];
+}
+
+function renderTable() {
+  if (!state.data) return;
+  const annual = $("table-mode").value === "annual";
+  $("query-label").hidden = annual;
+  $("scope-label").hidden = annual;
+  $("data-title").textContent = annual ? "국가·지역 연도별 자료" : "두 연도 비교표";
+  const [a, b] = getYears();
+  $("table-caption").textContent = annual ? countryLabel($("economy").value) + " / " + catalog.from + "–" + catalog.to + "년"
+    : a + "년과 " + b + "년 / 연도 열을 누르면 값으로 정렬됩니다.";
+  gridRows = getTableRows();
+  const totalPages = Math.max(1, Math.ceil(gridRows.length / pageSize));
+  state.page = Math.min(state.page, totalPages - 1);
+  const start = state.page * pageSize;
+  const end = Math.min(start + pageSize, gridRows.length);
+  const head = document.createElement("thead"), titles = document.createElement("tr"), dates = document.createElement("tr");
+  const first = contentCells("th", annual ? "연도" : "국가·지역");
+  first.scope = "col";
+  if (!annual) first.rowSpan = 2;
+  titles.append(first);
+  state.table.metrics.forEach((metric, i) => {
+    const title = contentCells("th", metric[2]);
+    title.append(contentCells("small", metric[3]));
+    title.scope = annual ? "col" : "colgroup";
+    if (!annual) {
+      title.colSpan = 2;
+      title.className = "end-pair";
+      [a, b].forEach((year, offset) => {
+        const key = i * 2 + offset;
+        const col = document.createElement("th");
+        col.scope = "col";
+        if (offset) col.className = "end-pair";
+        const active = key === state.sort;
+        if (active) col.setAttribute("aria-sort", state.descending ? "descending" : "ascending");
+        const button = contentCells("button", year + (active ? state.descending ? " ↓" : " ↑" : ""));
+        button.type = "button";
+        button.dataset.sort = key;
+        button.setAttribute("aria-label", metric[2] + " " + year + "년 정렬");
+        button.addEventListener("click", () => {
+          state.descending = active ? !state.descending : true;
+          state.sort = key;
+          state.page = 0;
+          renderTable();
+          $("grid").querySelector(`[data-sort="${key}"]`).focus();
+        });
+        col.append(button);
+        dates.append(col);
       });
-      cell.append(button);
-      headings.append(cell);
-    });
+    }
+    titles.append(title);
   });
-  head.append(groups, headings);
+  head.append(titles);
+  if (!annual) head.append(dates);
   const body = document.createElement("tbody");
-  for (const {row, values} of rows) {
-    const [code, name] = row;
+  for (const row of gridRows.slice(start, end)) {
     const tr = document.createElement("tr");
-    if (aggregate(row)) tr.className = "aggregate";
-    const cell = textNode("th", "", "row-title");
-    cell.scope = "row";
-    const button = textNode("button", name, "economy-link");
-    button.type = "button";
-    button.addEventListener("click", () => {
-      byId("economy").value = code;
-      showSeries(true);
-      byId("economy").focus();
+    if (row.aggregate) tr.className = "aggregate";
+    const title = contentCells("th", row.code ? "" : row.label);
+    title.scope = "row";
+    if (row.code) {
+      const link = contentCells("button", row.label);
+      link.type = "button";
+      link.className = "economy-link";
+      link.addEventListener("click", () => {
+        $("economy").value = row.code;
+        if ($("peer").value === row.code) $("peer").value = "";
+        $("table-mode").value = "annual";
+        state.page = 0;
+        renderAll();
+        $("table-mode").focus();
+      });
+      const code = contentCells("span", row.code);
+      code.className = "code";
+      title.append(link, code);
+    }
+    tr.append(title);
+    row.values.forEach((value, i) => {
+      const cell = contentCells("td", fmt(value));
+      if (value === null) {
+        cell.classList.add("missing");
+        cell.setAttribute("aria-label", "미공표");
+      }
+      if (!annual && i % 2 === 1) cell.classList.add("end-pair");
+      tr.append(cell);
     });
-    cell.append(button, textNode("span", code, "code"));
-    tr.append(cell);
-    appendValues(tr, values, true);
     body.append(tr);
   }
-  byId("comparison").replaceChildren(head, body);
-  const summary = rows.length ? rows.length + "개 행" : "검색 조건에 맞는 국가·지역이 없습니다.";
-  byId("table-info").textContent = summary + (rows.length ? " / – 관측값 없음" : "");
+  $("grid").replaceChildren(head, body);
+  $("row-count").textContent = gridRows.length ? `${gridRows.length}개 행 중 ${start + 1}~${end}행 / – 미공표` : "검색 조건에 맞는 국가·지역이 없습니다.";
+  $("prev").disabled = state.page === 0;
+  $("next").disabled = state.page + 1 >= totalPages;
 }
 
-function showSeries(show) {
-  byId("table-tab").setAttribute("aria-pressed", String(!show));
-  byId("series-tab").setAttribute("aria-pressed", String(show));
-  byId("table-view").hidden = show;
-  byId("series-view").hidden = !show;
-  if (show) renderSeries();
-}
-
-function seriesEntries() {
-  const code = byId("economy").value;
-  return (active ? years : settings.tableYears).map(year => [year, ...fields.map((_, i) => getValue(code, year, i))]);
-}
-
-function renderSeries() {
-  const entries = seriesEntries();
-  const head = document.createElement("thead");
-  const headings = document.createElement("tr");
-  for (const name of ["연도", ...fields.map(([, label, , unit]) => label + " (" + unit + ")")]) {
-    const th = textNode("th", name);
-    th.scope = "col";
-    headings.append(th);
-  }
-  head.append(headings);
+function renderCoverage() {
+  const head = document.createElement("thead"), title = document.createElement("tr");
+  for (const name of ["코드", "지표", "단위", "첫 공표연도", "마지막 공표연도", "2025년 관측치", "전체 관측치"]) title.append(contentCells("th", name));
+  head.append(title);
   const body = document.createElement("tbody");
-  for (const [year, ...values] of entries.slice().reverse()) {
+  state.table.metrics.forEach(([code, label, , unit]) => {
+    const coverage = state.data.meta.coverage[code];
     const row = document.createElement("tr");
-    const cell = textNode("th", year);
-    cell.scope = "row";
-    row.append(cell);
-    appendValues(row, values);
+    const name = document.createElement("th");
+    name.scope = "row";
+    const link = contentCells("a", code);
+    link.href = "https://data.worldbank.org/indicator/" + code;
+    name.append(link);
+    row.append(name);
+    for (const value of [label, unit, coverage.first ?? "–", coverage.latest ?? "–", coverage.observations2025, coverage.observations]) row.append(contentCells("td", value));
     body.append(row);
-  }
-  byId("series").replaceChildren(head, body);
-  drawChart(entries, Number(byId("metric").value));
-}
-
-function drawChart(entries, metric) {
-  const chart = byId("chart");
-  const points = entries.map(row => [row[0], row[metric + 1]]);
-  const values = points.flatMap(([, value]) => value === null ? [] : [value]);
-  chart.hidden = !values.length;
-  byId("chart-empty").hidden = Boolean(values.length);
-  if (!values.length) return;
-  const [, label, , unit] = fields[metric];
-  chart.setAttribute("aria-label", byId("economy").selectedOptions[0].text + " " + label + " (" + unit + ") 추이");
-  const ctx = chart.getContext("2d");
-  const lo = Math.min(0, ...values);
-  const hi = Math.max(...values, 0);
-  const span = hi - lo || 1;
-  const left = 72, right = chart.width - 23, top = 20, bottom = chart.height - 35;
-  const x = i => left + (right - left) * i / Math.max(1, points.length - 1);
-  const y = value => bottom - (bottom - top) * (value - lo) / span;
-  ctx.clearRect(0, 0, chart.width, chart.height);
-  ctx.font = "12px system-ui";
-  ctx.fillStyle = "#526980";
-  for (let i = 0; i <= 4; i++) {
-    const v = lo + span * i / 4;
-    ctx.strokeStyle = "#dbe4ee";
-    ctx.beginPath();
-    ctx.moveTo(left, y(v));
-    ctx.lineTo(right, y(v));
-    ctx.stroke();
-    ctx.textAlign = "right";
-    ctx.fillText(format.format(v), left - 8, y(v) + 4);
-  }
-  ctx.textAlign = "center";
-  points.forEach(([year], index) => {
-    if (index === 0 || index === points.length - 1 || (year % 10 === 0 && index < points.length - 2)) {
-      ctx.fillText(String(year), x(index), bottom + 20);
-    }
   });
-  ctx.strokeStyle = "#1958a0";
-  ctx.fillStyle = "#1958a0";
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  let connected = false;
-  points.forEach(([, value], index) => {
-    if (value === null) {
-      connected = false;
-      return;
-    }
-    if (connected && active) ctx.lineTo(x(index), y(value));
-    else ctx.moveTo(x(index), y(value));
-    connected = true;
-  });
-  ctx.stroke();
-  for (const [i, [, v]] of points.entries()) {
-    if (v === null) continue;
-    ctx.beginPath();
-    ctx.arc(x(i), y(v), 3.3, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  $("coverage").replaceChildren(head, body);
 }
 
-let requestId = 0;
-function getJsonp(url) {
-  return new Promise((resolve, reject) => {
-    const name = "wdiresponse" + (++requestId);
-    const script = document.createElement("script");
-    const timer = setTimeout(() => finish(null, new Error("World Bank timeout")), 18000);
-    function finish(value, error) {
-      clearTimeout(timer);
-      delete window[name];
-      script.remove();
-      if (error) reject(error);
-      else resolve(value);
-    }
-    window[name] = value => finish(value);
-    script.onerror = () => finish(null, new Error("World Bank request failed"));
-    script.src = url + "&format=jsonP&prefix=" + name;
-    document.head.append(script);
-  });
+function renderAll() { renderPlots(); renderTable(); }
+
+function notify(message) {
+  clearTimeout(noticeTimer);
+  $("notice").textContent = message;
+  $("notice").hidden = false;
+  noticeTimer = setTimeout(() => { $("notice").hidden = true; }, 3600);
 }
 
-async function getPage(url) {
-  try {
-    const response = await fetch(url + "&format=json", {signal: AbortSignal.timeout(14000)});
-    if (!response.ok) throw new Error("World Bank HTTP " + response.status);
-    return await response.json();
-  } catch {
-    return getJsonp(url);
-  }
+async function exportFile(id, build) {
+  if (!state.data) return;
+  const button = $(id);
+  button.disabled = true;
+  try { await build(); }
+  catch (error) { console.error(error); notify("파일을 생성하지 못했습니다. 다시 시도해 주세요."); }
+  finally { button.disabled = false; }
 }
 
-async function getIndicator(code) {
-  const url = apiBase + code + "?source=2&date=" + settings.from + ":" + settings.to + "&per_page=16000";
-  const response = await getPage(url);
-  if (!Array.isArray(response?.[1]) || !response[1].length) throw new Error(code + " returned no WDI data");
-  const [meta, rows] = response;
-  const pages = Number(meta.pages);
-  if (!Number.isInteger(pages) || pages < 1 || pages > 25) throw new Error(code + " invalid page count");
-  for (let page = 2; page <= pages; page++) {
-    const [, more] = await getPage(url + "&page=" + page);
-    if (!Array.isArray(more)) throw new Error(code + " incomplete response");
-    rows.push(...more);
-  }
-  if (rows.length !== Number(meta.total)) throw new Error(code + " incomplete series");
-  return {rows, updated: meta.lastupdated ?? ""};
+function currentReport() {
+  const annual = $("table-mode").value === "annual";
+  const [a, b] = getYears();
+  return {
+    table: state.table,
+    retrieved: state.data.meta.retrieved,
+    figures: [
+      {title: "장기 추이", note: $("trend-note").textContent,
+        legend: [$("economy").value, $("peer").value].filter(Boolean).map(countryLabel), canvas: $("trend")},
+      {title: $("bar-title").textContent, note: $("bar-note").textContent, legend: [], canvas: $("bars")},
+    ],
+    grid: {
+      title: $("data-title").textContent, caption: $("table-caption").textContent,
+      annual, headers: state.table.metrics.map(row => [row[2], row[3]]),
+      years: [a, b], rows: gridRows.map(row => [row.code ? row.label + " (" + row.code + ")" : row.label, ...row.values.map(fmt)]),
+    },
+  };
 }
 
-function joinAnnual(results) {
-  const values = Object.create(null);
-  const known = new Set(settings.all.map(([code]) => code));
-  results.forEach(({rows}, index) => {
-    const seen = new Set();
-    for (const item of rows) {
-      const {countryiso3code: code, value} = item;
-      const year = Number(item.date);
-      if (!known.has(code) || !years.includes(year)) continue;
-      const key = code + "/" + year;
-      if (seen.has(key) || item.indicator?.id !== fields[index][2]) throw new Error("Unexpected World Bank key " + key);
-      seen.add(key);
-      const series = (values[code] ??= {});
-      (series[year] ??= Array(fields.length).fill(null))[index] = Number.isFinite(value) ? value : null;
-    }
-    if (!seen.size) throw new Error("Series has no country-year matches");
-  });
-  const updated = [...new Set(results.map(result => result.updated).filter(Boolean))].join(", ");
-  return {values, updated};
-}
-
-function populateYears(first, second) {
-  const allowed = (active ? years : settings.tableYears).map(year => [year, year]);
-  options("year-a", allowed, first);
-  options("year-b", allowed, second);
-}
-
-function populateEconomies(selected) {
-  const items = active ? settings.all : settings.rows;
-  options("economy", items.map(([code, name]) => [code, name + " (" + code + ")"]), selected);
-}
-
-async function readAnnualData() {
-  try {
-    const response = await fetch("data/annual-data.json", {signal: AbortSignal.timeout(8000)});
-    if (!response.ok) throw new Error("Annual snapshot unavailable");
-    const data = await response.json();
-    const codes = fields.map(([, , code]) => code);
-    if (data.from !== settings.from || data.to !== settings.to ||
-        !Array.isArray(data.indicators) || data.indicators.length !== codes.length ||
-        !codes.every((code, i) => code === data.indicators[i]) ||
-        !data.values || typeof data.values !== "object" || !Object.keys(data.values).length) {
-      throw new Error("Annual snapshot does not match the dashboard");
-    }
-    return data;
-  } catch {
-    return joinAnnual(await Promise.all(fields.map(([, , code]) => getIndicator(code))));
-  }
-}
-
-function loadAnnual() {
-  if (active) return Promise.resolve(active);
-  if (pending) return pending;
-  byId("load").disabled = true;
-  setStatus("1980–2025년 WDI 지표 5개를 불러오는 중입니다.");
-  pending = readAnnualData().then(data => {
-    active = data;
-    populateYears(byId("year-a").value, byId("year-b").value);
-    populateEconomies(byId("economy").value);
-    byId("load").hidden = true;
-    const asOf = active.updated || active.retrieved;
-    setStatus("WDI 1980–2025 / " + settings.all.length + "개 국가·지역·집계" + (asOf ? " / 자료 기준 " + asOf : ""));
-    renderComparison();
-    if (!byId("series-view").hidden) renderSeries();
-    return active;
-  }).catch(() => {
-    setStatus("장기 자료를 불러오지 못했습니다. 2015년·2024년 원표를 계속 볼 수 있습니다.", true);
-    return null;
-  }).finally(() => {
-    pending = undefined;
-    byId("load").disabled = false;
-  });
-  return pending;
-}
-
-function download(data, filename, type) {
-  const url = URL.createObjectURL(new Blob([data], {type}));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function csv(rows, filename) {
-  const escapeCell = value => '"' + String(value ?? "").replaceAll('"', '""') + '"';
-  download("\ufeff" + rows.map(row => row.map(escapeCell).join(",")).join("\r\n"), filename, "text/csv;charset=utf-8");
-}
-
-async function exportWorkbook() {
-  byId("xlsx").disabled = true;
-  try {
-    const data = await loadAnnual();
-    if (!data) return;
-    download(createAnnualWorkbook(settings, data), "WDI_Table_4_2_1980-2025.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  } catch {
-    setStatus("Excel 내보내기에 실패했습니다. 다시 시도해 주세요.", true);
-  } finally {
-    byId("xlsx").disabled = false;
-  }
-}
-
-function initialize() {
-  const regions = [...new Set(settings.all.filter(row => !aggregate(row)).map(row => row[2]))].sort();
-  const incomes = [...new Set(settings.all.filter(row => !aggregate(row)).map(row => row[3]).filter(Boolean))].sort();
-  options("region", [["all", "전체"], ["country", "국가·경제권만"], ["aggregate", "세계·지역·소득 집계"],
+function setupDashboard() {
+  const options = catalog.all.map(([code, name]) => [code, name + " (" + code + ")"]);
+  selectOptions("economy", options, "KOR");
+  selectOptions("peer", [["", "비교 없음"], ...options], "");
+  const regions = [...new Set(catalog.all.filter(row => !isAggregate(row)).map(row => row[2]))].sort();
+  const incomes = [...new Set(catalog.all.filter(row => !isAggregate(row)).map(row => row[3]).filter(Boolean))].sort();
+  selectOptions("scope", [["all", "전체"], ["economies", "국가·경제권만"], ["aggregates", "세계·지역·소득 집계"],
     ...regions.map(region => ["region|" + region, region]), ...incomes.map(income => ["income|" + income, income])], "all");
-  populateYears(...settings.tableYears);
-  populateEconomies("KOR");
-  options("metric", fields.map(([, label, , unit], i) => [i, label + " (" + unit + ")"]), 0);
-  byId("search").addEventListener("input", renderComparison);
-  ["year-a", "year-b", "region"].forEach(id => byId(id).addEventListener("change", renderComparison));
-  ["economy", "metric"].forEach(id => byId(id).addEventListener("change", renderSeries));
-  byId("table-tab").addEventListener("click", () => showSeries(false));
-  byId("series-tab").addEventListener("click", () => showSeries(true));
-  byId("load").addEventListener("click", loadAnnual);
-  byId("xlsx").addEventListener("click", exportWorkbook);
-  byId("csv").addEventListener("click", () => {
-    const {yearA, yearB, rows} = currentRows();
-    csv([["Code", "Economy", ...fields.flatMap(([label, , , unit]) => [yearA, yearB].map(y => label + " " + y + " (" + unit + ")"))],
-      ...rows.map(({row, values}) => [row[0], row[1], ...values])], "WDI_4_2_" + yearA + "_" + yearB + ".csv");
+  for (const id of ["year-a", "year-b", "scope", "table-mode", "economy", "peer", "metric", "bar-mode"]) {
+    $(id).addEventListener("change", () => {
+      if ($("economy").value === $("peer").value) $("peer").value = "";
+      state.page = 0;
+      renderAll();
+    });
+  }
+  $("query").addEventListener("input", () => { state.page = 0; renderTable(); });
+  $("prev").addEventListener("click", () => { state.page--; renderTable(); });
+  $("next").addEventListener("click", () => { state.page++; renderTable(); });
+  $("retry").addEventListener("click", () => showTable(state.table.id));
+  $("download-csv").addEventListener("click", () => exportFile("download-csv", () =>
+    economyDownloads.csv(state.table, columnTitles(), gridRows)));
+  $("download-xlsx").addEventListener("click", () => exportFile("download-xlsx", () =>
+    economyDownloads.excel(catalog, state.table, state.data)));
+  $("download-pdf").addEventListener("click", () => exportFile("download-pdf", () =>
+    economyDownloads.pdf(currentReport())));
+  window.addEventListener("hashchange", () => {
+    const id = location.hash.slice(1);
+    if (tables.has(id) && id !== state.table?.id) showTable(id);
   });
-  byId("series-csv").addEventListener("click", () => {
-    const code = byId("economy").value;
-    csv([["Code", "Year", ...fields.map(([label, , , unit]) => label + " (" + unit + ")")],
-      ...seriesEntries().map(row => [code, ...row])], "WDI_4_2_" + code + ".csv");
-  });
-  setStatus("원표 2015년·2024년 / 확인된 " + settings.rows.length + "개 행");
-  renderComparison();
+  new ResizeObserver(renderPlots).observe($("content"));
+  showTable(tables.has(location.hash.slice(1)) ? location.hash.slice(1) : groups[0][2]);
 }
 
-initialize();
+setupDashboard();

@@ -1,45 +1,34 @@
-# World Development Indicators: Structure of value added
+# WB WDI: Structure of economy
 
-세계은행 World Development Indicators의 표 4.2를 바탕으로 명목 GDP와 농림어업·산업·제조업·서비스업의 GDP 비중을 비교합니다.
+세계은행 WDI 표 4.2~4.8의 경제구조 지표를 1980~2025년 국가·연도 자료로 제공합니다. [대시보드 열기](https://jinawinwin.github.io/WB_WDI_GDPstructure/)
 
-## 열기 및 Excel 다운로드
-
-1. [GitHub Pages 대시보드](https://jinawinwin.github.io/WB_WDI_GDPstructure/) 또는 `index.html`을 브라우저에서 엽니다. 첫 화면에는 표 4.2의 2015년과 2024년 수치가 표시됩니다. **2015·2024 원표 Excel**은 세계은행 API에 접속하지 않고 내려받을 수 있습니다.
-2. **1980–2025 데이터 불러오기**를 누르면 세계은행 공식 자료에서 수집한 5개 지표의 연간 자료를 열고 비교표의 연도를 바꿀 수 있습니다.
-3. **1980–2025 Excel**을 누르면 수집한 연간 자료를 사용해 원표, 국가·연도 패널, 출처를 담은 통합문서를 다운로드합니다. 관측값이 없는 셀은 비워 둡니다. 표 및 시계열은 각각 CSV로도 내려받을 수 있습니다.
-
-원표 스냅샷은 2026년 12월 3일 확인한 226행입니다. 영국령 버진아일랜드, 지브롤터, 나우루의 원표 행은 확인하지 못했습니다. 장기 패널의 범위에는 이 경제권도 포함되며, 연간 관측치는 2026년 12월 3일 내려받은 세계은행 WDI 공식 일괄 자료를 사용합니다. 원표와 연간 자료는 개정 시점에 따라 일부 값이 다를 수 있습니다.
-
-- [2015·2024 원표 Excel 내려받기](data/WDI_Table_4_2_2015_2024.xlsx)
-- [1980–2025년 연간 패널 Excel과 원자료 다운로드](https://github.com/jinawinwin/WB_WDI_GDPstructure/actions/runs/47064190607#artifacts)
-
-장기 패널에는 229개 국가·경제권 및 집계의 연도별 자료 10,534행이 있습니다.
-
-## GitHub Pages
-
-저장소의 [Pages 설정](https://github.com/jinawinwin/WB_WDI_GDPstructure/settings/pages)에서 **Deploy from a branch**, **main**, **/ (root)** 순으로 선택해 저장합니다.
-
-원본을 수정할 때는 `src/` 또는 `snapshot.json`을 편집한 후 `python3 build.py`를 실행해 `index.html`을 다시 생성합니다. 브라우저에서 별도 패키지 설치 없이 동작합니다.
-
-## 장기 데이터 파일 생성
-
-```sh
-python3 scripts/fetch_annual.py build/annual-data.json
-node scripts/export_annual.cjs build/annual-data.json build/WDI_Table_4_2_1980-2025.xlsx
-```
-
-## 지표와 단위
-
-| 지표 | WDI 코드 | 단위 |
+| 대시보드 탭 | WDI 표 | 데이터 폴더 |
 | --- | --- | --- |
-| 명목 GDP | NY.GDP.MKTP.CD | 현재 미 달러. 비교표는 십억 달러 |
-| 농림어업 | NV.AGR.TOTL.ZS | GDP 대비 % |
-| 산업(건설 포함) | NV.IND.TOTL.ZS | GDP 대비 % |
-| 제조업 | NV.IND.MANF.ZS | GDP 대비 % |
-| 서비스업 | NV.SRV.TOTL.ZS | GDP 대비 % |
+| [Value added](https://jinawinwin.github.io/WB_WDI_GDPstructure/#value-added) | 4.2 부가가치 구조 | [data/value-added](data/value-added) |
+| [Manufacturing](https://jinawinwin.github.io/WB_WDI_GDPstructure/#manufacturing) | 4.3 제조업 구조 | [data/manufacturing](data/manufacturing) |
+| [Merchandise / Exports](https://jinawinwin.github.io/WB_WDI_GDPstructure/#merchandise-exports) | 4.4 상품 수출 구조 | [data/merchandise/exports](data/merchandise/exports) |
+| [Merchandise / Imports](https://jinawinwin.github.io/WB_WDI_GDPstructure/#merchandise-imports) | 4.5 상품 수입 구조 | [data/merchandise/imports](data/merchandise/imports) |
+| [Services / Exports](https://jinawinwin.github.io/WB_WDI_GDPstructure/#service-exports) | 4.6 상업서비스 수출 구조 | [data/services/exports](data/services/exports) |
+| [Services / Imports](https://jinawinwin.github.io/WB_WDI_GDPstructure/#service-imports) | 4.7 상업서비스 수입 구조 | [data/services/imports](data/services/imports) |
+| [Demand](https://jinawinwin.github.io/WB_WDI_GDPstructure/#demand) | 4.8 수요 구조 | [data/demand](data/demand) |
 
-제조업은 산업에 포함됩니다. 농림어업·산업·서비스업의 비중 합계는 순생산물세 등으로 인해 100%와 다를 수 있습니다. 세계·지역·소득그룹 집계는 세계은행의 집계 계열을 사용합니다. 2025년 관측치의 제공 여부는 국가와 지표에 따라 다릅니다.
+## 시각화와 다운로드
 
-- [World Bank WDI 표 4.2](https://wdi.worldbank.org/table/4.2)
-- [World Bank Indicators API](https://datahelpdesk.worldbank.org/knowledgebase/articles/889392)
-- [World Bank 데이터 이용약관](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets)
+- **장기 추이**에 선택 국가와 비교 상대를 겹쳐 볼 수 있습니다. **부문별 비중**은 두 연도의 항목별 값을 비교합니다. **상위 국가**는 선택 연도·지표의 순위를 보여줍니다.
+- **두 연도 비교표**에서 국가 검색, 지역·소득그룹 필터와 수치 정렬을 이용할 수 있습니다. 국가 이름을 누르면 해당 국가의 연도별 표를 엽니다.
+- 화면 우측 하단의 **그림·표 PDF**는 현재 차트 두 개와 검색·필터·정렬을 적용한 표 전체를 다운받습니다. **장기 Excel**은 활성 표의 46개 연도와 229개 국가·경제권 및 집계, 지표 정의와 공표 범위를 담습니다.
+- 표 4.2에서 [2015·2024년 원표 Excel](data/WDI_Table_4_2_2015_2024.xlsx)도 받을 수 있습니다.
+
+## 자료 범위
+
+각 폴더의 `annual.json.gz`는 원자료 값을 유지한 연간 패널입니다. 행 배열의 첫 원소는 연도이며, 이후 값은 `indicators`의 순서와 일치합니다. `metadata.json`은 지표 코드, 단위, 수집일과 첫·마지막 공표연도, 2025년 관측치 수를 제공합니다.
+
+모든 탭의 선택 범위는 1980~2025년입니다. 관측치가 없는 셀은 빈칸입니다. 표 4.3의 2025년 제조업 부가가치 총액에는 관측치가 있으나 업종별 비중은 현재 WDI 수집본에서 2024년까지 확인됩니다. 백분율의 분모는 표와 지표에 따라 GDP, 제조업 부가가치 또는 해당 수출입 총액입니다.
+
+- [WB WDI 원표 목록](https://wdi.worldbank.org/table)
+- [WB WDI 일괄 다운로드](https://datatopics.worldbank.org/world-development-indicators/)
+- [세계은행 데이터 이용약관](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets)
+
+## 다시 생성
+
+`python3 build.py`로 대시보드를 빌드한 뒤 저장소 루트에서 `python3 -m http.server 8000`으로 열 수 있습니다. [Build WB WDI economy series](https://github.com/jinawinwin/WB_WDI_GDPstructure/actions/workflows/economy-data.yml)를 실행하면 세계은행 일괄 자료에서 7개 표의 원자료와 범위 메타데이터를 다시 생성합니다.

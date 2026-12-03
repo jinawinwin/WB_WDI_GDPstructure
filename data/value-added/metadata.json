@@ -1,0 +1,84 @@
+{
+  "id": "value-added",
+  "table": "4.2",
+  "title": "Structure of value added",
+  "from": 1980,
+  "to": 2025,
+  "retrieved": "2026-12-03",
+  "source": "https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip",
+  "sourceSha256": "abbe23673c4e33387e8a7bd02fe31ca26fff841377fa5ce855c18094b1ec52af",
+  "economiesInScope": 229,
+  "indicators": [
+    "NY.GDP.MKTP.CD",
+    "NV.AGR.TOTL.ZS",
+    "NV.IND.TOTL.ZS",
+    "NV.IND.MANF.ZS",
+    "NV.SRV.TOTL.ZS"
+  ],
+  "units": [
+    "current US$",
+    "% of GDP",
+    "% of GDP",
+    "% of GDP",
+    "% of GDP"
+  ],
+  "display": [
+    {
+      "unit": "USD billion",
+      "divisor": 1000000000
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    },
+    {
+      "unit": "% of GDP",
+      "divisor": 1
+    }
+  ],
+  "coverage": {
+    "NY.GDP.MKTP.CD": {
+      "sourceStatus": "listed",
+      "observations": 9635,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 198
+    },
+    "NV.AGR.TOTL.ZS": {
+      "sourceStatus": "listed",
+      "observations": 8184,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 168
+    },
+    "NV.IND.TOTL.ZS": {
+      "sourceStatus": "listed",
+      "observations": 8158,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 168
+    },
+    "NV.IND.MANF.ZS": {
+      "sourceStatus": "listed",
+      "observations": 7533,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 141
+    },
+    "NV.SRV.TOTL.ZS": {
+      "sourceStatus": "listed",
+      "observations": 7897,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 167
+    }
+  }
+}

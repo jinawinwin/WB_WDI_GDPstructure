@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="세계은행 WDI 표 4.2를 바탕으로 국가별 GDP와 산업별 부가가치를 비교합니다.">
-  <title>World Development Indicators: Structure of value added</title>
+  <meta name="description" content="세계은행 WDI 표 4.2~4.8의 1980~2025년 경제구조 데이터를 비교합니다.">
+  <title>WB WDI: Structure of economy</title>
   <style>/* DASHBOARD_CSS */</style>
 </head>
 <body>
@@ -12,64 +12,106 @@
   <header class="hero">
     <div class="wrap hero-inner">
       <div>
-        <p class="source-label">WORLD DEVELOPMENT INDICATORS / 4.2</p>
-        <h1 lang="en">World Development Indicators:<br class="mobile-break"> Structure of value added</h1>
-        <p class="subtitle">명목 GDP와 농림어업·산업·제조업·서비스업의 GDP 비중을 비교합니다.</p>
+        <p class="eyebrow" lang="en">TABLES 4.2–4.8</p>
+        <h1 lang="en">WB WDI: Structure of economy</h1>
+        <p class="subtitle">부가가치, 제조업, 무역과 수요의 구조를 1980~2025년 자료로 비교합니다.</p>
       </div>
-      <a class="source-link" href="https://wdi.worldbank.org/table/4.2" lang="en">Source: WB WDI</a>
+      <a class="source-link" id="source" href="https://wdi.worldbank.org/table/4.2" lang="en">Source: WB WDI</a>
     </div>
   </header>
-  <main class="wrap" id="main">
-    <nav class="tabs" aria-label="데이터 보기">
-      <button id="table-tab" aria-pressed="true" type="button">국가·지역 비교</button>
-      <button id="series-tab" aria-pressed="false" type="button">연도별 시계열</button>
-    </nav>
-    <div class="statusbar">
-      <p id="status" role="status">표 4.2 자료를 여는 중입니다.</p>
-      <button type="button" class="quiet" id="load">1980–2025 데이터 불러오기</button>
+
+  <div class="navigation">
+    <div class="wrap">
+      <nav id="topics" aria-label="경제구조 주제"></nav>
+      <nav id="directions" aria-label="수출입 선택" hidden></nav>
     </div>
-    <section class="card" id="table-view" aria-labelledby="comparison-heading">
-      <div class="card-header">
-        <div><h2 id="comparison-heading">국가·지역 비교</h2><p>지표별 열 제목을 누르면 값으로 정렬됩니다.</p></div>
-        <div class="actions">
-          <button type="button" class="quiet" id="csv">현재 표 CSV</button>
-          <a class="quiet workbook-link" href="data/WDI_Table_4_2_2015_2024.xlsx" download>2015·2024 원표 Excel</a>
-          <button type="button" class="primary" id="xlsx">1980–2025 Excel</button>
-        </div>
+  </div>
+
+  <main class="wrap" id="main">
+    <section class="heading" aria-labelledby="table-title">
+      <div>
+        <span class="table-no" id="table-number">4.2</span>
+        <h2 id="table-title" lang="en">Structure of value added</h2>
+        <p id="table-note"></p>
       </div>
-      <div class="filters">
-        <label>국가·코드 검색<input id="search" type="search" placeholder="예: Korea, KOR, 한국"></label>
-        <label>지역·소득그룹<select id="region"></select></label>
+      <p id="status" role="status">데이터를 불러오는 중입니다.</p>
+    </section>
+
+    <div id="failure" class="panel failure" hidden>
+      <p>데이터를 불러오지 못했습니다.</p>
+      <button id="retry" type="button">다시 시도</button>
+    </div>
+
+    <div id="content" hidden>
+      <section class="panel controls" aria-label="시각화와 비교표 설정">
+        <label>국가·지역<select id="economy"></select></label>
+        <label>비교 상대<select id="peer"></select></label>
+        <label>시각화 지표<select id="metric"></select></label>
         <label>기준연도<select id="year-a"></select></label>
         <label>비교연도<select id="year-b"></select></label>
-      </div>
-      <div class="table-info" id="table-info" aria-live="polite"></div>
-      <div class="scroll" tabindex="0" aria-label="국가별 부가가치 비교표">
-        <table id="comparison"></table>
-      </div>
-    </section>
-    <section class="card" id="series-view" aria-labelledby="series-heading" hidden>
-      <div class="card-header">
-        <div><h2 id="series-heading">연도별 시계열</h2><p>국가 또는 집계 지역을 선택하세요.</p></div>
-        <div class="actions"><button type="button" class="quiet" id="series-csv">시계열 CSV</button></div>
-      </div>
-      <div class="filters series-filters">
-        <label>국가·지역<select id="economy"></select></label>
-        <label>그래프 지표<select id="metric"></select></label>
-      </div>
-      <div class="chart-area" id="chart-area">
-        <canvas id="chart" width="1100" height="265" role="img"></canvas>
-        <p id="chart-empty" hidden>선택한 지표의 관측값이 없습니다.</p>
-      </div>
-      <div class="scroll series-scroll" tabindex="0" aria-label="연도별 부가가치 수치"><table id="series"></table></div>
-    </section>
-    <footer class="notes">
-      <p>GDP는 명목 미 달러 기준이며 표에서는 십억 달러로 표시합니다. 제조업은 산업의 하위 항목입니다. 농림어업·산업·서비스업 비중의 합은 순생산물세 등으로 인해 100%와 다를 수 있습니다.</p>
-      <p>출처 <a href="https://wdi.worldbank.org/table/4.2">World Bank WDI 표 4.2</a> · <a href="https://datahelpdesk.worldbank.org/knowledgebase/articles/889392">World Bank Indicators API</a></p>
-    </footer>
+      </section>
+
+      <div id="metrics" class="metrics" aria-live="polite"></div>
+
+      <section class="charts" aria-label="경제구조 차트">
+        <article class="panel chart">
+          <div class="chart-head">
+            <div><h3>장기 추이</h3><p id="trend-note"></p></div>
+          </div>
+          <canvas id="trend" role="img"></canvas>
+          <div id="trend-legend" class="legend"></div>
+          <p id="trend-hover" class="chart-info" aria-live="off"></p>
+        </article>
+        <article class="panel chart">
+          <div class="chart-head">
+            <div><h3 id="bar-title">부문별 비중</h3><p id="bar-note"></p></div>
+            <label class="sr-only" for="bar-mode">막대 차트 보기</label>
+            <select id="bar-mode"><option value="composition">부문별 비중</option><option value="rank">상위 국가</option></select>
+          </div>
+          <canvas id="bars" role="img"></canvas>
+        </article>
+      </section>
+
+      <section class="panel table-panel" aria-labelledby="data-title">
+        <div class="table-head">
+          <div><h3 id="data-title">두 연도 비교표</h3><p id="table-caption"></p></div>
+          <div class="table-actions">
+            <a id="original" href="data/WDI_Table_4_2_2015_2024.xlsx" download>2015·2024 원표 Excel</a>
+            <button id="download-csv" type="button">현재 표 CSV</button>
+          </div>
+        </div>
+        <div class="table-controls">
+          <label>표 보기<select id="table-mode"><option value="compare">두 연도 비교</option><option value="annual">선택 국가의 연도별 자료</option></select></label>
+          <label id="query-label">국가 검색<input type="search" id="query" placeholder="한국, Korea, KOR"></label>
+          <label id="scope-label">행 범위<select id="scope"></select></label>
+        </div>
+        <div class="table-scroll" tabindex="0" aria-label="데이터 표"><table id="grid"></table></div>
+        <div class="pages">
+          <span id="row-count" role="status"></span>
+          <button id="prev" type="button">이전</button><button id="next" type="button">다음</button>
+        </div>
+      </section>
+
+      <details class="panel coverage">
+        <summary>지표 정의와 공표 범위</summary>
+        <p>화면과 엑셀의 빈 관측치는 미공표 값입니다. 2025년 공표 여부는 지표와 국가에 따라 다릅니다.</p>
+        <div class="table-scroll" tabindex="0" aria-label="지표별 공표 범위"><table id="coverage"></table></div>
+      </details>
+    </div>
+
+    <footer class="footer"><a href="https://wdi.worldbank.org/table">WB WDI 전체 표</a><span id="retrieved"></span></footer>
   </main>
+
+  <aside id="download-dock" class="download-dock" aria-label="파일 다운로드" hidden>
+    <span>다운로드</span>
+    <button id="download-pdf" type="button">그림·표 PDF</button>
+    <button id="download-xlsx" type="button">장기 Excel</button>
+  </aside>
+  <div id="notice" class="notice" role="status" hidden></div>
   <script id="wdi-data" type="application/json">/* DASHBOARD_DATA */</script>
   <script>/* WORKBOOK_JS */</script>
+  <script>/* CHARTS_JS */</script>
+  <script>/* EXPORT_JS */</script>
   <script>/* DASHBOARD_JS */</script>
 </body>
 </html>

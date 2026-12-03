@@ -1,0 +1,84 @@
+{
+  "id": "service-exports",
+  "table": "4.6",
+  "title": "Structure of service exports",
+  "from": 1980,
+  "to": 2025,
+  "retrieved": "2026-12-03",
+  "source": "https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip",
+  "sourceSha256": "abbe23673c4e33387e8a7bd02fe31ca26fff841377fa5ce855c18094b1ec52af",
+  "economiesInScope": 229,
+  "indicators": [
+    "TX.VAL.SERV.CD.WT",
+    "TX.VAL.TRAN.ZS.WT",
+    "TX.VAL.TRVL.ZS.WT",
+    "TX.VAL.INSF.ZS.WT",
+    "TX.VAL.OTHR.ZS.WT"
+  ],
+  "units": [
+    "current US$",
+    "% of commercial service exports",
+    "% of commercial service exports",
+    "% of commercial service exports",
+    "% of commercial service exports"
+  ],
+  "display": [
+    {
+      "unit": "USD million",
+      "divisor": 1000000
+    },
+    {
+      "unit": "% of commercial service exports",
+      "divisor": 1
+    },
+    {
+      "unit": "% of commercial service exports",
+      "divisor": 1
+    },
+    {
+      "unit": "% of commercial service exports",
+      "divisor": 1
+    },
+    {
+      "unit": "% of commercial service exports",
+      "divisor": 1
+    }
+  ],
+  "coverage": {
+    "TX.VAL.SERV.CD.WT": {
+      "sourceStatus": "listed",
+      "observations": 7723,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 148
+    },
+    "TX.VAL.TRAN.ZS.WT": {
+      "sourceStatus": "listed",
+      "observations": 7484,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 147
+    },
+    "TX.VAL.TRVL.ZS.WT": {
+      "sourceStatus": "listed",
+      "observations": 7511,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 147
+    },
+    "TX.VAL.INSF.ZS.WT": {
+      "sourceStatus": "listed",
+      "observations": 6689,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 143
+    },
+    "TX.VAL.OTHR.ZS.WT": {
+      "sourceStatus": "listed",
+      "observations": 7594,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 147
+    }
+  }
+}

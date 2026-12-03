@@ -1,0 +1,97 @@
+{
+  "id": "merchandise-imports",
+  "table": "4.5",
+  "title": "Structure of merchandise imports",
+  "from": 1980,
+  "to": 2025,
+  "retrieved": "2026-12-03",
+  "source": "https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip",
+  "sourceSha256": "abbe23673c4e33387e8a7bd02fe31ca26fff841377fa5ce855c18094b1ec52af",
+  "economiesInScope": 229,
+  "indicators": [
+    "TM.VAL.MRCH.CD.WT",
+    "TM.VAL.FOOD.ZS.UN",
+    "TM.VAL.AGRI.ZS.UN",
+    "TM.VAL.FUEL.ZS.UN",
+    "TM.VAL.MMTL.ZS.UN",
+    "TM.VAL.MANF.ZS.UN"
+  ],
+  "units": [
+    "current US$",
+    "% of merchandise imports",
+    "% of merchandise imports",
+    "% of merchandise imports",
+    "% of merchandise imports",
+    "% of merchandise imports"
+  ],
+  "display": [
+    {
+      "unit": "USD million",
+      "divisor": 1000000
+    },
+    {
+      "unit": "% of merchandise imports",
+      "divisor": 1
+    },
+    {
+      "unit": "% of merchandise imports",
+      "divisor": 1
+    },
+    {
+      "unit": "% of merchandise imports",
+      "divisor": 1
+    },
+    {
+      "unit": "% of merchandise imports",
+      "divisor": 1
+    },
+    {
+      "unit": "% of merchandise imports",
+      "divisor": 1
+    }
+  ],
+  "coverage": {
+    "TM.VAL.MRCH.CD.WT": {
+      "sourceStatus": "listed",
+      "observations": 9288,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 217
+    },
+    "TM.VAL.FOOD.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 6754,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 112
+    },
+    "TM.VAL.AGRI.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 6740,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 112
+    },
+    "TM.VAL.FUEL.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 6744,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 112
+    },
+    "TM.VAL.MMTL.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 6747,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 112
+    },
+    "TM.VAL.MANF.ZS.UN": {
+      "sourceStatus": "listed",
+      "observations": 6754,
+      "first": 1980,
+      "latest": 2025,
+      "observations2025": 112
+    }
+  }
+}

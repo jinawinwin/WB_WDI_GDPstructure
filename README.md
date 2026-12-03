@@ -4,7 +4,7 @@
 
 ## 열기 및 Excel 다운로드
 
-1. `index.html`을 브라우저에서 엽니다. 첫 화면에는 표 4.2의 2015년과 2024년 수치가 표시됩니다. **2015·2024 원표 Excel**은 세계은행 API에 접속하지 않고 내려받을 수 있습니다.
+1. [GitHub Pages 대시보드](https://jinawinwin.github.io/WB_WDI_GDPstructure/) 또는 `index.html`을 브라우저에서 엽니다. 첫 화면에는 표 4.2의 2015년과 2024년 수치가 표시됩니다. **2015·2024 원표 Excel**은 세계은행 API에 접속하지 않고 내려받을 수 있습니다.
 2. **1980–2025 데이터 불러오기**를 누르면 세계은행 WDI API에서 5개 지표의 연간 자료를 가져옵니다. 성공하면 비교표의 연도를 바꿀 수 있습니다.
 3. **1980–2025 Excel**을 누르면 세계은행 API에서 자료를 조회하고 원표, 국가·연도 패널, 출처를 담은 통합문서를 다운로드합니다. 관측값이 없는 셀은 비워 둡니다. 표 및 시계열은 각각 CSV로도 내려받을 수 있습니다.
 
@@ -14,9 +14,16 @@
 
 ## GitHub Pages
 
-저장소의 **Settings → Pages → Build and deployment**에서 **Deploy from a branch**, **main**, **/ (root)** 순으로 선택해 저장합니다.
+저장소의 [Pages 설정](https://github.com/jinawinwin/WB_WDI_GDPstructure/settings/pages)에서 **Deploy from a branch**, **main**, **/ (root)** 순으로 선택해 저장합니다.
 
 원본을 수정할 때는 `src/` 또는 `snapshot.json`을 편집한 후 `python3 build.py`를 실행해 `index.html`을 다시 생성합니다. 브라우저에서 별도 패키지 설치 없이 동작합니다.
+
+## 장기 데이터 파일 생성
+
+```sh
+python3 scripts/fetch_annual.py build/annual-data.json
+node scripts/export_annual.cjs build/annual-data.json build/WDI_Table_4_2_1980-2025.xlsx
+```
 
 ## 지표와 단위
 

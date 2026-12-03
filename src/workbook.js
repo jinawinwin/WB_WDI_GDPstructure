@@ -85,6 +85,48 @@ function createWorkbook(sheets) {
   return storeZip(files);
 }
 
+function createAnnualWorkbook(settings, data) {
+  const fields = settings.indicators;
+  const years = Array.from({length: settings.to - settings.from + 1}, (_, i) => settings.from + i);
+  const header = ["WDI code", "Economy or aggregate", "Region", "Income group", "Year", "GDP (current USD)",
+    "Agriculture (% GDP)", "Industry (% GDP)", "Manufacturing (% GDP)", "Services (% GDP)"];
+  const panel = settings.all.flatMap(([code, name, region, income]) => years.map(year => {
+    const values = data.values[code]?.[year] ?? Array(fields.length).fill(null);
+    return [code, name, region, income, year, ...values.map((value, i) => i && value != null ? value / 100 : value)];
+  }));
+  const snapshots = settings.rows.map(([code, name, , , values]) =>
+    [code, name, ...values.map((value, i) => i >= 2 && value != null ? value / 100 : value)]);
+  return createWorkbook([
+    {
+      name: "Table 4.2",
+      rows: [["WDI code", "Economy or aggregate", ...fields.flatMap(([label]) =>
+        settings.tableYears.map(year => label + " " + year))], ...snapshots],
+      widths: [12, 47, ...Array(10).fill(22)],
+      percentages: [4, 5, 6, 7, 8, 9, 10, 11], numeric: [2, 3], filter: true,
+    },
+    {
+      name: "Annual Panel", rows: [header, ...panel],
+      widths: [12, 47, 56, 24, 12, 23, 22, 22, 24, 23],
+      percentages: [6, 7, 8, 9], numeric: [5], filter: true,
+    },
+    {
+      name: "Sources", widths: [26, 87, 58],
+      rows: [
+        ["Item", "Value", "Source URL"],
+        ["Source", "World Bank, World Development Indicators (source 2)"],
+        ["Annual data", settings.from + "–" + settings.to + ". Missing observations are blank."],
+        ["Last updated (WDI API)", data.updated ?? ""],
+        ["Retrieved (UTC)", data.retrieved ?? new Date().toISOString().slice(0, 10)],
+        ["Original table", "https://wdi.worldbank.org/table/4.2"],
+        ["Table snapshot", "2015 and 2024 values as displayed, with GDP in current USD billions."],
+        ["Units", "Annual Panel GDP is in current USD. Sector figures are shares of GDP."],
+        ["Manufacturing", "Manufacturing is included in Industry."],
+        ...fields.map(([label, , code]) => [label, code, "https://data.worldbank.org/indicator/" + code]),
+      ],
+    },
+  ]);
+}
+
 const crcTable = Uint32Array.from({length: 256}, (_, i) => {
   for (let bit = 0; bit < 8; bit++) i = i & 1 ? 0xedb88320 ^ (i >>> 1) : i >>> 1;
   return i;
@@ -136,3 +178,5 @@ function storeZip(files) {
   end.setUint32(16, offset, true);
   return new Blob([...chunks, ...directory, end.buffer]);
 }
+
+if (typeof module !== "undefined" && module.exports) module.exports = {createAnnualWorkbook};

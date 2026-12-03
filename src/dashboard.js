@@ -4,7 +4,6 @@ const settings = JSON.parse(document.getElementById("wdi-data").textContent);
 const byId = id => document.getElementById(id);
 const fields = settings.indicators;
 const years = Array.from({length: settings.to - settings.from + 1}, (_, i) => settings.from + i);
-const tableUrl = "https://wdi.worldbank.org/table/4.2";
 const apiBase = "https://api.worldbank.org/v2/country/all/indicator/";
 const rowById = new Map(settings.rows.map(row => [row[0], row[4]]));
 const format = new Intl.NumberFormat("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
@@ -354,31 +353,7 @@ async function exportWorkbook() {
   try {
     const data = await loadAnnual();
     if (!data) return;
-    const panelHeader = ["WDI code", "Economy or aggregate", "Region", "Income group", "Year", "GDP (current USD)",
-      "Agriculture (% GDP)", "Industry (% GDP)", "Manufacturing (% GDP)", "Services (% GDP)"];
-    const panel = settings.all.flatMap(([code, name, region, income]) => years.map(year => {
-      const values = fields.map((_, i) => valueAt(data.values[code], year, i));
-      return [code, name, region, income, year, ...values.map((v, i) => i && v !== null ? v / 100 : v)];
-    }));
-    const snapshots = settings.rows.map(([code, name, , , values]) => [code, name, ...values.map((v, i) => i >= 2 && v !== null ? v / 100 : v)]);
-    const sourceRows = [
-      ["Source", "World Bank, World Development Indicators (source 2)"],
-      ["Annual data", "1980–2025. Missing observations are blank."],
-      ["Last updated (WDI API)", data.updated],
-      ["Original table", tableUrl],
-      ["Table snapshot", "2015 and 2024 values as displayed, with GDP in current USD billions."],
-      ["Units", "Annual Panel GDP is in current USD. Sector figures are shares of GDP."],
-      ["Manufacturing", "Manufacturing is included in Industry."],
-      ...fields.map(([label, , code]) => [label, code, "https://data.worldbank.org/indicator/" + code]),
-    ];
-    const sheetOne = {
-      name: "Table 4.2", rows: [["WDI code", "Economy or aggregate",
-        ...fields.flatMap(([label]) => settings.tableYears.map(year => label + " " + year))], ...snapshots],
-      widths: [12, 47, ...Array(10).fill(22)], percentages: [4, 5, 6, 7, 8, 9, 10, 11], numeric: [2, 3], filter: true,
-    };
-    const sheetTwo = {name: "Annual Panel", rows: [panelHeader, ...panel], widths: [12, 47, 56, 24, 12, 23, 22, 22, 24, 23], percentages: [6, 7, 8, 9], numeric: [5], filter: true};
-    const sheetThree = {name: "Sources", rows: [["Item", "Value", "Source URL"], ...sourceRows], widths: [26, 87, 58]};
-    download(createWorkbook([sheetOne, sheetTwo, sheetThree]), "WDI_Table_4_2_1980-2025.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    download(createAnnualWorkbook(settings, data), "WDI_Table_4_2_1980-2025.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   } catch {
     setStatus("Excel 내보내기에 실패했습니다. 다시 시도해 주세요.", true);
   } finally {

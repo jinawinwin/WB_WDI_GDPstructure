@@ -1,0 +1,35 @@
+name: Build WDI 1980–2025 Excel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/annual-panel.yml
+      - scripts/**
+      - snapshot.json
+      - src/workbook.js
+
+permissions:
+  contents: read
+
+jobs:
+  build-panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get annual WDI observations
+        run: python3 scripts/fetch_annual.py build/annual-data.json
+      - name: Write the Excel workbook
+        run: node scripts/export_annual.cjs build/annual-data.json build/WDI_Table_4_2_1980-2025.xlsx
+      - name: Check the Excel archive
+        run: python3 -m zipfile -t build/WDI_Table_4_2_1980-2025.xlsx
+      - name: Upload Excel and source data
+        uses: actions/upload-artifact@v4
+        with:
+          name: WDI_Table_4_2_1980-2025
+          path: |
+            build/WDI_Table_4_2_1980-2025.xlsx
+            build/annual-data.json
+          if-no-files-found: error

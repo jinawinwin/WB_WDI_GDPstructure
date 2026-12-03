@@ -17,7 +17,7 @@ jobs:
         run: |
           for attempt in $(seq 1 28); do
             if curl -fsSL --max-time 10 https://jinawinwin.github.io/WB_WDI_GDPstructure/ -o "$RUNNER_TEMP/wdi-page.html" &&
-               grep -q '<title>WB WDI: Structure of economy</title>' "$RUNNER_TEMP/wdi-page.html"; then
+               grep -q 'vendor/wdi-korean.woff' "$RUNNER_TEMP/wdi-page.html"; then
               exit 0
             fi
             sleep 8

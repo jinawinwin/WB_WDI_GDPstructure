@@ -18,6 +18,13 @@ const {chromium} = require("playwright-core");
       await page.waitForFunction(expected => document.getElementById("table-number").textContent === expected, "4." + (i + 2));
       await page.locator("#download-xlsx").waitFor({state:"visible"});
       assert.match(await page.title(),/^WB WDI/);
+      if (i === 0) {
+        const korean = await page.evaluate(async () => {
+          const families = await document.fonts.load('12px "WDI Korean"', "장기 추이와 국가의 부가가치");
+          return families.length === 1 && families[0].status === "loaded";
+        });
+        assert.ok(korean, "The embedded Korean font must be ready before charts or PDFs render.");
+      }
       assert.ok((await page.locator("#status").textContent()).includes("1980~2025"));
       assert.ok(await page.locator("#grid tbody tr").count() > 0);
       if (id.includes("import") || id.includes("export")) await page.locator("#directions").waitFor({state:"visible"});

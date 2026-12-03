@@ -1,0 +1,34 @@
+name: Build WB WDI economy series
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, wdi-economy-data]
+    paths:
+      - .github/workflows/economy-data.yml
+      - scripts/extract_economy.py
+      - series.json
+      - snapshot.json
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the official WDI bulk archive
+        run: |
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 150 \
+            --output "$RUNNER_TEMP/WDI_CSV.zip" \
+            https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip
+      - name: Extract tables 4.2 to 4.8
+        run: python3 scripts/extract_economy.py "$RUNNER_TEMP/WDI_CSV.zip" economy-output
+      - name: Upload verified source extracts
+        uses: actions/upload-artifact@v4
+        with:
+          name: WB_WDI_Economy_1980-2025
+          path: economy-output/
+          if-no-files-found: error

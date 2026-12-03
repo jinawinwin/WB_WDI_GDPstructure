@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="세계은행 WDI 표 4.2를 바탕으로 국가별 GDP와 산업별 부가가치를 비교합니다.">
+  <title>세계 경제의 부가가치 구조 | WDI 4.2</title>
+  <style>/* DASHBOARD_CSS */</style>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 이동</a>
+  <header class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <p class="source-label">WORLD DEVELOPMENT INDICATORS / 4.2</p>
+        <h1>세계 경제의<br class="mobile-break"> 부가가치 구조</h1>
+        <p class="subtitle">명목 GDP와 농림어업·산업·제조업·서비스업의 GDP 비중을 비교합니다.</p>
+      </div>
+      <a class="source-link" href="https://wdi.worldbank.org/table/4.2">세계은행 원표 ↗</a>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <nav class="tabs" aria-label="데이터 보기">
+      <button id="table-tab" aria-pressed="true" type="button">국가·지역 비교</button>
+      <button id="series-tab" aria-pressed="false" type="button">연도별 시계열</button>
+    </nav>
+    <div class="statusbar">
+      <p id="status" role="status">표 4.2 자료를 여는 중입니다.</p>
+      <button type="button" class="quiet" id="load">1980–2025 데이터 불러오기</button>
+    </div>
+    <section class="card" id="table-view" aria-labelledby="comparison-heading">
+      <div class="card-header">
+        <div><h2 id="comparison-heading">국가·지역 비교</h2><p>지표별 열 제목을 누르면 값으로 정렬됩니다.</p></div>
+        <div class="actions">
+          <button type="button" class="quiet" id="csv">현재 표 CSV</button>
+          <button type="button" class="primary" id="xlsx">전체 Excel</button>
+        </div>
+      </div>
+      <div class="filters">
+        <label>국가·코드 검색<input id="search" type="search" placeholder="예: Korea, KOR, 한국"></label>
+        <label>지역·소득그룹<select id="region"></select></label>
+        <label>기준연도<select id="year-a"></select></label>
+        <label>비교연도<select id="year-b"></select></label>
+      </div>
+      <div class="table-info" id="table-info" aria-live="polite"></div>
+      <div class="scroll" tabindex="0" aria-label="국가별 부가가치 비교표">
+        <table id="comparison"></table>
+      </div>
+    </section>
+    <section class="card" id="series-view" aria-labelledby="series-heading" hidden>
+      <div class="card-header">
+        <div><h2 id="series-heading">연도별 시계열</h2><p>국가 또는 집계 지역을 선택하세요.</p></div>
+        <div class="actions"><button type="button" class="quiet" id="series-csv">시계열 CSV</button></div>
+      </div>
+      <div class="filters series-filters">
+        <label>국가·지역<select id="economy"></select></label>
+        <label>그래프 지표<select id="metric"></select></label>
+      </div>
+      <div class="chart-area" id="chart-area">
+        <canvas id="chart" width="1100" height="265" role="img"></canvas>
+        <p id="chart-empty" hidden>선택한 지표의 관측값이 없습니다.</p>
+      </div>
+      <div class="scroll series-scroll" tabindex="0" aria-label="연도별 부가가치 수치"><table id="series"></table></div>
+    </section>
+    <footer class="notes">
+      <p>GDP는 명목 미 달러 기준이며 표에서는 십억 달러로 표시합니다. 제조업은 산업의 하위 항목입니다. 농림어업·산업·서비스업 비중의 합은 순생산물세 등으로 인해 100%와 다를 수 있습니다.</p>
+      <p>출처 <a href="https://wdi.worldbank.org/table/4.2">World Bank WDI 표 4.2</a> · <a href="https://datahelpdesk.worldbank.org/knowledgebase/articles/889392">World Bank Indicators API</a></p>
+    </footer>
+  </main>
+  <script id="wdi-data" type="application/json">/* DASHBOARD_DATA */</script>
+  <script>/* WORKBOOK_JS */</script>
+  <script>/* DASHBOARD_JS */</script>
+</body>
+</html>

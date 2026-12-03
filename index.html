@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="세계은행 WDI 표 4.2를 바탕으로 국가별 GDP와 산업별 부가가치를 비교합니다.">
+  <title>세계 경제의 부가가치 구조 | WDI 4.2</title>
+  <style>:root {
+  color-scheme: light;
+  --navy: #122943;
+  --blue: #1958a0;
+  --mid: #526980;
+  --line: #dbe4ee;
+  --wash: #f2f6fa;
+  --ink: #192d43;
+  font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--wash); color: var(--ink); font-size: 14px; }
+[hidden] { display: none !important; }
+a { color: var(--blue); text-underline-offset: 3px; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .62; }
+:focus-visible { outline: 2px solid #1874ce; outline-offset: 3px; }
+.wrap { width: min(1360px, calc(100% - 64px)); margin-inline: auto; }
+.skip { position: fixed; top: 8px; left: 8px; z-index: 10; background: #fff; padding: 10px; transform: translateY(-180%); }
+.skip:focus { transform: none; }
+.hero { background: #122943; color: #fff; border-bottom: 4px solid #5fa4dc; }
+.hero-inner { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; padding-block: 35px 39px; }
+.source-label { margin: 0 0 13px; color: #b2d8ff; font-size: 12px; font-weight: 700; letter-spacing: .13em; }
+h1 { margin: 0; font-size: clamp(32px, 4vw, 59px); line-height: 1.12; letter-spacing: -.055em; }
+.subtitle { margin: 14px 0 0; color: #d3e2f2; line-height: 1.6; }
+.source-link { white-space: nowrap; color: #fff; border: 1px solid #6a8ba9; border-radius: 6px; padding: 10px 13px; text-decoration: none; }
+.source-link:hover { background: #254864; }
+.mobile-break { display: none; }
+.tabs { display: flex; gap: 25px; border-bottom: 1px solid #cddae7; }
+.tabs button { border: 0; border-bottom: 3px solid transparent; padding: 16px 4px 12px; color: var(--mid); font-weight: 650; background: none; }
+.tabs button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); }
+.statusbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-block: 16px; }
+.statusbar p, .card-header p, .notes p { margin: 0; color: var(--mid); line-height: 1.55; }
+.statusbar p[data-error="true"] { color: #8b3916; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.card-header { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 23px 24px 16px; }
+h2 { margin: 0 0 5px; font-size: 22px; letter-spacing: -.035em; }
+.actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.primary, .quiet { white-space: nowrap; border: 1px solid #c7d7e7; border-radius: 6px; padding: 8px 11px; color: #184872; background: #fff; font-weight: 650; }
+.quiet:hover { background: #eaf2fa; }
+.primary { border-color: var(--blue); color: #fff; background: var(--blue); }
+.primary:hover { background: #13477f; }
+.filters { display: grid; grid-template-columns: minmax(160px, 1.3fr) minmax(170px, 1fr) repeat(2, minmax(105px, .55fr)); gap: 12px; padding: 0 24px 15px; }
+.filters label { display: grid; gap: 5px; font-size: 12px; font-weight: 700; }
+.filters input, .filters select { min-width: 0; width: 100%; min-height: 39px; padding: 7px 8px; border: 1px solid #bacddd; border-radius: 5px; color: var(--ink); background: #fff; }
+.filters input::placeholder { color: var(--mid); }
+.table-info { min-height: 34px; border-top: 1px solid var(--line); padding: 8px 24px; color: var(--mid); font-size: 12px; }
+.scroll { overflow: auto; max-height: 610px; position: relative; }
+.scroll table { width: 100%; min-width: 1040px; border-spacing: 0; font-variant-numeric: tabular-nums; }
+thead { position: sticky; top: 0; z-index: 2; }
+th, td { padding: 8px 12px; white-space: nowrap; border-bottom: 1px solid #e4edf5; }
+thead th { background: #e9f1f9; color: #234867; text-align: center; }
+thead tr + tr th { background: #f1f6fb; padding: 2px; }
+thead th small { display: block; color: var(--mid); font-weight: 500; margin-top: 2px; }
+thead button { display: block; width: 100%; color: inherit; font: inherit; border: 0; border-radius: 4px; background: none; padding: 5px; }
+thead button:hover { background: #dceaf7; }
+.row-title { position: sticky; left: 0; z-index: 1; text-align: left; }
+thead .row-title { z-index: 3; min-width: 210px; }
+tbody .row-title { background: inherit; font-weight: 600; }
+tbody tr { background: #fff; }
+tbody tr:nth-child(even) { background: #f8fbfe; }
+tbody tr:hover { background: #edf5fc; }
+tbody tr.aggregate { background: #edf3fa; }
+tbody td { text-align: right; }
+tbody td.nil { color: #698098; }
+.year-b { border-right: 1px solid #dce7f0; }
+.code { color: var(--mid); font-size: 11px; margin-inline-start: 6px; font-weight: 500; }
+.economy-link { border: 0; color: #174c7d; background: transparent; padding: 0; text-align: left; font: inherit; }
+.economy-link:hover { text-decoration: underline; }
+.series-filters { grid-template-columns: minmax(180px, 320px) minmax(140px, 240px); }
+.series-scroll table { min-width: 690px; }
+.chart-area { padding: 7px 20px 16px; min-height: 220px; }
+.chart-area canvas { width: 100%; height: auto; display: block; }
+.chart-area p { color: var(--mid); padding: 42px 20px; text-align: center; }
+.notes { margin-block: 16px 30px; font-size: 12px; }
+.notes p + p { margin-top: 4px; }
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 28px); }
+  .hero-inner { flex-direction: column; align-items: flex-start; padding-block: 25px; }
+  .mobile-break { display: block; }
+  .statusbar, .card-header { align-items: flex-start; flex-direction: column; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-header, .filters, .table-info { padding-inline: 13px; }
+  .row-title { white-space: normal; }
+  thead .row-title { min-width: 145px; }
+  .scroll { max-height: 62vh; }
+}
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 이동</a>
+  <header class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <p class="source-label">WORLD DEVELOPMENT INDICATORS / 4.2</p>
+        <h1>세계 경제의<br class="mobile-break"> 부가가치 구조</h1>
+        <p class="subtitle">명목 GDP와 농림어업·산업·제조업·서비스업의 GDP 비중을 비교합니다.</p>
+      </div>
+      <a class="source-link" href="https://wdi.worldbank.org/table/4.2">세계은행 원표 ↗</a>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <nav class="tabs" aria-label="데이터 보기">
+      <button id="table-tab" aria-pressed="true" type="button">국가·지역 비교</button>
+      <button id="series-tab" aria-pressed="false" type="button">연도별 시계열</button>
+    </nav>
+    <div class="statusbar">
+      <p id="status" role="status">표 4.2 자료를 여는 중입니다.</p>
+      <button type="button" class="quiet" id="load">1980–2025 데이터 불러오기</button>
+    </div>
+    <section class="card" id="table-view" aria-labelledby="comparison-heading">
+      <div class="card-header">
+        <div><h2 id="comparison-heading">국가·지역 비교</h2><p>지표별 열 제목을 누르면 값으로 정렬됩니다.</p></div>
+        <div class="actions">
+          <button type="button" class="quiet" id="csv">현재 표 CSV</button>
+          <button type="button" class="primary" id="xlsx">전체 Excel</button>
+        </div>
+      </div>
+      <div class="filters">
+        <label>국가·코드 검색<input id="search" type="search" placeholder="예: Korea, KOR, 한국"></label>
+        <label>지역·소득그룹<select id="region"></select></label>
+        <label>기준연도<select id="year-a"></select></label>
+        <label>비교연도<select id="year-b"></select></label>
+      </div>
+      <div class="table-info" id="table-info" aria-live="polite"></div>
+      <div class="scroll" tabindex="0" aria-label="국가별 부가가치 비교표">
+        <table id="comparison"></table>
+      </div>
+    </section>
+    <section class="card" id="series-view" aria-labelledby="series-heading" hidden>
+      <div class="card-header">
+        <div><h2 id="series-heading">연도별 시계열</h2><p>국가 또는 집계 지역을 선택하세요.</p></div>
+        <div class="actions"><button type="button" class="quiet" id="series-csv">시계열 CSV</button></div>
+      </div>
+      <div class="filters series-filters">
+        <label>국가·지역<select id="economy"></select></label>
+        <label>그래프 지표<select id="metric"></select></label>
+      </div>
+      <div class="chart-area" id="chart-area">
+        <canvas id="chart" width="1100" height="265" role="img"></canvas>
+        <p id="chart-empty" hidden>선택한 지표의 관측값이 없습니다.</p>
+      </div>
+      <div class="scroll series-scroll" tabindex="0" aria-label="연도별 부가가치 수치"><table id="series"></table></div>
+    </section>
+    <footer class="notes">
+      <p>GDP는 명목 미 달러 기준이며 표에서는 십억 달러로 표시합니다. 제조업은 산업의 하위 항목입니다. 농림어업·산업·서비스업 비중의 합은 순생산물세 등으로 인해 100%와 다를 수 있습니다.</p>
+      <p>출처 <a href="https://wdi.worldbank.org/table/4.2">World Bank WDI 표 4.2</a> · <a href="https://datahelpdesk.worldbank.org/knowledgebase/articles/889392">World Bank Indicators API</a></p>
+    </footer>
+  </main>
+  <script id="wdi-data" type="application/json">{"from":1980,"to":2025,"tableYears":[2015,2024],"asOf":"2026-12-03","indicators":[["GDP","국내총생산","NY.GDP.MKTP.CD","십억 달러"],["Agriculture","농림어업","NV.AGR.TOTL.ZS","GDP 대비 %"],["Industry","산업","NV.IND.TOTL.ZS","GDP 대비 %"],["Manufacturing","제조업","NV.IND.MANF.ZS","GDP 대비 %"],["Services","서비스업","NV.SRV.TOTL.ZS","GDP 대비 %"]],"groups":["WLD","EAS","ECS","LCN","MEA","NAC","SAS","SSF","LIC","LMC","UMC","HIC"],"rows":[["AFG","Afghanistan","Middle East, North Africa, Afghanistan & Pakistan","Low income",[19.1,17.8,20.6,34.3,22.1,14.5,11.4,8.4,53.2,45.2]],["ALB","Albania","Europe & Central Asia","Upper middle income",[11.5,27,18.7,15.5,24.5,22.4,6.3,6.5,42.9,48.7]],["DZA","Algeria","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income",[187.5,269.3,10.5,14,32.8,36.2,7.1,9.5,52.1,46.8]],["ASM","American Samoa","East Asia & Pacific","High income",[0.7,0.9,null,null,null,null,null,null,null,null]],["AND","Andorra","Europe & Central Asia","High income",[2.8,4,0.5,0.5,10,12.8,3.7,3.1,78.7,77.6]],["AGO","Angola","Sub-Saharan Africa","Lower middle income",[102.5,103.1,13.7,21.6,36.9,33.9,5.2,6.6,47.9,44.6]],["ATG","Antigua and Barbuda","Latin America & Caribbean","High income",[1.4,2.2,1.4,1.6,15.9,17.2,2.8,2.5,73.1,70]],["ARG","Argentina","Latin America & Caribbean","Upper middle income",[594.7,638.4,5.2,5.8,23.2,24,14.2,15.2,55.8,53.7]],["ARM","Armenia","Europe & Central Asia","Upper middle income",[10.6,26,17.2,7.8,25.7,22.9,9.2,10.2,48.2,62]],["ABW","Aruba","Latin America & Caribbean","High income",[3,4.2,0,0,12.5,10.8,3.6,2.4,79.1,76.3]],["AUS","Australia","East Asia & Pacific","High income",[1356.8,1757,2.4,2,23.7,25.5,6.2,5.4,67.2,66.1]],["AUT","Austria","Europe & Central Asia","High income",[379.5,534.8,1.1,1.2,25.5,24.6,17.2,15.1,62.2,64]],["AZE","Azerbaijan","Europe & Central Asia","Upper middle income",[53.1,74.4,6.2,5.6,44.9,42.5,5,5.5,40.7,42.5]],["BHS","Bahamas, The","Latin America & Caribbean","High income",[11.8,15.8,0.8,0.5,11.2,9.6,2.5,0.6,76.8,77.2]],["BHR","Bahrain","Middle East, North Africa, Afghanistan & Pakistan","High income",[32.5,47.2,0.3,0.2,39.1,42.2,17.2,19.9,59.7,53.3]],["BGD","Bangladesh","South Asia","Lower middle income",[195.1,450.1,14.8,11.2,26.8,34.1,16.8,21.9,53.7,51.4]],["BRB","Barbados","Latin America & Caribbean","High income",[5.7,7.6,1.6,1.6,13.6,12.2,5.6,4.9,74.7,75.8]],["BLR","Belarus","Europe & Central Asia","Upper middle income",[56.5,78.6,6.3,7,32.7,31.2,20.6,20.9,47.7,49.5]],["BEL","Belgium","Europe & Central Asia","High income",[461,671,0.8,0.8,19.5,18.7,12.6,11.4,69.4,71]],["BLZ","Belize","Latin America & Caribbean","Upper middle income",[2.2,3.2,9.6,7.9,14.6,14.6,7,6.6,62.2,62.4]],["BEN","Benin","Sub-Saharan Africa","Lower middle income",[11.4,21.5,26.4,24.2,16.4,17.4,10,10.2,49.2,48.9]],["BMU","Bermuda","North America","High income",[6.7,9.2,0.2,0.2,5.1,4.9,0.5,0.3,90.4,91.3]],["BTN","Bhutan","South Asia","Lower middle income",[2.2,3.3,12,14.1,38.5,31.7,7.3,6.6,43.7,51.5]],["BOL","Bolivia","Latin America & Caribbean","Lower middle income",[33,54.9,10.2,8.8,25.2,31.3,10.2,13.1,46,53.4]],["BIH","Bosnia and Herzegovina","Europe & Central Asia","Upper middle income",[16.4,29.7,6,4.5,21.7,22.4,11.1,12.7,54.9,56.7]],["BWA","Botswana","Sub-Saharan Africa","Upper middle income",[13.5,19.3,1.9,1.8,37.5,29.1,7.2,5.6,56.9,63.5]],["BRA","Brazil","Latin America & Caribbean","Upper middle income",[1802.2,2185.8,4.3,5.8,19.4,20.9,10.5,12.1,62.3,59.2]],["BRN","Brunei Darussalam","East Asia & Pacific","High income",[12.9,15.3,1.1,1.2,61.4,61.7,1.6,10.7,39.4,39]],["BGR","Bulgaria","Europe & Central Asia","High income",[50.8,113.3,4.1,2.4,24,21.1,null,null,58.3,63.8]],["BFA","Burkina Faso","Sub-Saharan Africa","Low income",[11.8,23.1,22.6,20.9,24.4,26.5,11.7,9.5,44.1,44]],["BDI","Burundi","Sub-Saharan Africa","Low income",[2.8,3,35.2,35.1,15.4,17.3,10.9,12.3,43.4,43.3]],["CPV","Cabo Verde","Sub-Saharan Africa","Upper middle income",[1.7,2.7,6.4,4.9,14.6,10.7,4.9,5.2,67.2,68.8]],["KHM","Cambodia","East Asia & Pacific","Lower middle income",[24.2,46.4,20.1,16.6,31.5,41.8,22.5,27.8,42.2,35.6]],["CMR","Cameroon","Sub-Saharan Africa","Lower middle income",[32.2,53.3,17.2,18.5,25.1,23.2,14.4,12.9,49.6,50.7]],["CAN","Canada","North America","High income",[1556.5,2270.1,1.9,1.9,24.8,27.4,10.3,9.3,66.7,64.1]],["CYM","Cayman Islands","Latin America & Caribbean","High income",[4.7,7.8,0.4,0.5,7,7.6,0.8,0.9,87.4,86.5]],["CAF","Central African Republic","Sub-Saharan Africa","Low income",[1.7,2.8,31.5,27.9,22.1,20,19.7,18,43.2,42.1]],["TCD","Chad","Sub-Saharan Africa","Low income",[14.6,19.9,33.6,37.2,33.9,28.8,6.9,6.3,30.5,31]],["CHI","Channel Islands","Europe & Central Asia","High income",[10.1,12.5,0.8,0.6,7.7,8.2,0.9,0.8,91.7,91.2]],["CHL","Chile","Latin America & Caribbean","High income",[242.5,329.3,3.7,3.8,27.9,30.5,10.4,9.4,58.3,55.8]],["CHN","China","East Asia & Pacific","Upper middle income",[11280.8,18729.7,8.2,6.8,40,36.4,28.4,24.8,51.7,56.8]],["COL","Colombia","Latin America & Caribbean","Upper middle income",[293.5,420.5,6,9.5,28.6,23.4,12.4,10.2,56.2,57.6]],["COM","Comoros","Sub-Saharan Africa","Lower middle income",[1,1.6,30.6,36.1,10.4,9.7,7.3,7.2,55.4,49.3]],["COD","Congo, Dem. Rep.","Sub-Saharan Africa","Low income",[40.2,75.7,12.5,10.1,40.5,39,16.8,8.6,42.4,47.3]],["COG","Congo, Rep.","Sub-Saharan Africa","Lower middle income",[12.4,15.7,5.8,9.4,48.7,40.1,8.4,null,39.2,45]],["CRI","Costa Rica","Latin America & Caribbean","High income",[56.4,96.7,4.7,3.4,19.8,19.7,11.4,13.1,67.5,69]],["CIV","Cote d'Ivoire","Sub-Saharan Africa","Lower middle income",[45.8,87.1,18.4,15.9,20.1,24,11.4,12.9,54.1,51.9]],["HRV","Croatia","Europe & Central Asia","High income",[51,93,3,2.9,20.4,19.2,12.7,10.5,59.3,60.8]],["CUB","Cuba","Latin America & Caribbean","Upper middle income",[87.1,null,3.8,1.2,22.4,23.8,14.9,10.7,72.8,73.4]],["CUW","Curacao","Latin America & Caribbean","High income",[3.1,3.6,0.2,0.3,16.5,12.2,8.6,2.9,71.6,72.3]],["CYP","Cyprus","Europe & Central Asia","High income",[19.9,37.6,1.9,1.2,10.2,11.1,4.3,4.5,75.5,76.5]],["CZE","Czechia","Europe & Central Asia","High income",[189.1,347.1,2.3,1.9,33.5,29.2,23.7,19.9,54.3,60.2]],["DNK","Denmark","Europe & Central Asia","High income",[301.8,424.5,0.9,0.9,19.6,24.1,12.5,17.9,66.3,63.5]],["DJI","Djibouti","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income",[2.4,4.2,1.1,2.5,11.4,15.9,2.7,5.3,80.3,76.1]],["DMA","Dominica","Latin America & Caribbean","Upper middle income",[0.6,0.7,13.5,12.2,11.9,13.9,4.4,4.7,59.9,56.9]],["DOM","Dominican Republic","Latin America & Caribbean","Upper middle income",[71,124.3,5.1,4.5,26.9,28.7,13.1,12.5,61,59.8]],["ECU","Ecuador","Latin America & Caribbean","Upper middle income",[97.2,123.8,8,9.2,28.1,26.7,14.3,13,57.6,57.1]],["EGY","Egypt, Arab Rep.","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income",[329.4,389.1,11.4,13.7,36.6,32.6,16.7,13.9,53.2,48.9]],["SLV","El Salvador","Latin America & Caribbean","Upper middle income",[23.4,34.9,5.5,4.5,25.3,23.3,16.4,12.9,60,60.2]],["GNQ","Equatorial Guinea","Sub-Saharan Africa","Upper middle income",[13.2,13.3,1.9,2.7,59.1,48.4,17.8,25.8,39.1,49.3]],["ERI","Eritrea","Sub-Saharan Africa","Low income",[null,null,null,null,null,null,null,null,null,null]],["EST","Estonia","Europe & Central Asia","High income",[23.3,43.1,2.8,1.8,23.1,20.1,13.7,10.8,60.7,65.7]],["SWZ","Eswatini","Sub-Saharan Africa","Lower middle income",[3.9,4.9,7.4,6.5,37,34.7,31.7,29.1,49.2,51.4]],["ETH","Ethiopia","Sub-Saharan Africa","Low income",[62.1,149.7,36.1,34.8,16.3,25.4,4.4,4.4,39.5,37.5]],["FRO","Faroe Islands","Europe & Central Asia","High income",[2.6,4.1,15.7,16.1,16.5,18.3,9.3,9.5,56.9,53.8]],["FJI","Fiji","East Asia & Pacific","Upper middle income",[4.7,6,7.9,13.2,15.2,16.5,10.5,11.3,55.4,54.6]],["FIN","Finland","Europe & Central Asia","High income",[233.2,298.7,2.1,2.5,23.3,22.8,14.8,14.2,60.9,62.2]],["FRA","France","Europe & Central Asia","High income",[2442.5,3160.4,1.5,1.3,17.2,17.2,10.3,9.6,70.3,70.9]],["PYF","French Polynesia","East Asia & Pacific","High income",[5.3,6.3,3.2,null,10.8,null,5.1,null,75.8,null]],["GAB","Gabon","Sub-Saharan Africa","Upper middle income",[14.4,20.9,4.3,6.6,48.2,52.9,16.7,19.5,39,36.8]],["GMB","Gambia, The","Sub-Saharan Africa","Low income",[1.4,2.4,22.2,20.4,17.1,15.3,6.3,1.5,51.9,56.8]],["GEO","Georgia","Europe & Central Asia","Upper middle income",[15.2,34.2,8.5,5.5,19.8,19.6,9.2,8.4,60.4,62]],["DEU","Germany","Europe & Central Asia","High income",[3425.1,4685.6,0.7,0.9,25.9,25.6,20.1,18,62.6,64]],["GHA","Ghana","Sub-Saharan Africa","Lower middle income",[49.4,83.3,20,20.6,31.1,29.2,11.1,10.6,40.5,43.6]],["GRC","Greece","Europe & Central Asia","High income",[194.6,256.2,3.8,3.8,14.4,15,8.3,9.1,70,68]],["GRL","Greenland","Europe & Central Asia","High income",[2.5,3.3,17,16.6,17,18.4,4.1,2.7,62.9,61]],["GRD","Grenada","Latin America & Caribbean","Upper middle income",[1,1.4,7.4,2.7,12.3,14.9,3.4,3.5,66.8,65.9]],["GUM","Guam","East Asia & Pacific","High income",[5.8,6.9,null,null,null,null,null,null,null,null]],["GTM","Guatemala","Latin America & Caribbean","Upper middle income",[62.2,113.2,10,9.7,22.7,21.7,14.3,13.5,61.4,62]],["GIN","Guinea","Sub-Saharan Africa","Lower middle income",[8.8,25,18.5,31,26.3,25.1,12.1,12.7,45.5,36.3]],["GNB","Guinea-Bissau","Sub-Saharan Africa","Low income",[1.2,2.2,35.2,41.2,12.9,16,8.9,9.2,45.1,38.6]],["GUY","Guyana","Latin America & Caribbean","High income",[4.3,24.7,25.4,7.6,24.7,76,5.9,1.7,44.1,14.5]],["HTI","Haiti","Latin America & Caribbean","Lower middle income",[14.8,24.3,17.2,16.5,26.1,28.3,17,20.8,52.4,52.7]],["HND","Honduras","Latin America & Caribbean","Lower middle income",[21,37,12.2,11.3,25.6,26.3,17.5,14.9,58.8,58.1]],["HKG","Hong Kong SAR, China","East Asia & Pacific","High income",[309.4,408.4,0.1,0,7.1,6.2,1.1,0.9,89.8,91.5]],["HUN","Hungary","Europe & Central Asia","High income",[125.2,222.8,3.8,2.7,26.4,23.8,20.2,15.9,54.1,59.4]],["ISL","Iceland","Europe & Central Asia","High income",[17.7,33.2,5.4,3.5,19.9,20.1,10.7,8.8,64.5,65.3]],["IND","India","South Asia","Lower middle income",[2103.6,3760.8,16.2,17.6,27.3,25.2,15.6,13.1,47.8,48]],["IDN","Indonesia","East Asia & Pacific","Upper middle income",[860.9,1396.3,13.5,12.6,40,39.3,21,19,43.3,43.8]],["IRN","Iran, Islamic Rep.","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income",[409.2,475.3,10.1,10.8,32.2,36.1,13.5,20.6,55.2,49.8]],["IRQ","Iraq","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income",[166.8,279.6,4.2,3.4,45.3,51.6,2.2,4.1,51.2,45.8]],["IRL","Ireland","Europe & Central Asia","High income",[302.1,609.2,0.9,1,38.4,33.6,34.9,29.6,54.2,60.6]],["IMN","Isle of Man","Europe & Central Asia","High income",[7.1,7.6,0.5,0.4,8.7,7.5,2.7,2,93.6,95.2]],["ISR","Israel","Middle East, North Africa, Afghanistan & Pakistan","High income",[302.8,542.3,1.4,1.3,20,17.2,12.9,11.2,68.3,72.8]],["ITA","Italy","Europe & Central Asia","High income",[1845.4,2383.4,2,2,20.3,22.7,14.3,15.1,66.7,64.7]],["JAM","Jamaica","Latin America & Caribbean","Upper middle income",[15,22,5.9,8,17.2,16.5,7.1,7.7,61.7,60]],["JPN","Japan","East Asia & Pacific","High income",[4534.4,4190,1,1,29.3,26.8,20.1,18.8,69.2,71.4]],["JOR","Jordan","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income",[42.4,58.6,4.4,5.2,27.8,26.9,16.9,16.9,56.7,57.4]],["KAZ","Kazakhstan","Europe & Central Asia","Upper middle income",[184.4,291.5,4.7,3.9,30.9,32.1,10.3,12.4,59.3,57.9]],["KEN","Kenya","Sub-Saharan Africa","Lower middle income",[70.1,120.4,19.5,22.4,18.9,16.3,10,7.3,56.1,55.7]],["KIR","Kiribati","East Asia & Pacific","Lower middle income",[0.2,0.3,22.9,23.2,14.7,11.8,4.6,4.2,60.1,70.3]],["PRK","Korea, Dem. People's Rep.","East Asia & Pacific","Low income",[null,null,null,null,null,null,null,null,null,null]],["KOR","Korea, Rep.","East Asia & Pacific","High income",[1539.2,1875.4,1.9,1.5,35.1,33.9,27.8,26.6,55.1,57.5]],["XKX","Kosovo","Europe & Central Asia","Upper middle income",[6.3,11.2,7.7,7.3,26.9,25.8,13.3,12.6,46.6,45.7]],["KWT","Kuwait","Middle East, North Africa, Afghanistan & Pakistan","High income",[114.6,160.9,0.5,0.5,55.9,57.7,7,8,58.4,55.7]],["KGZ","Kyrgyz Republic","Europe & Central Asia","Lower middle income",[6.7,18.2,14.1,8.6,25.1,24.7,14.1,12.7,52.1,52.3]],["LAO","Lao PDR","East Asia & Pacific","Lower middle income",[14.4,16.5,17.6,16.8,27.7,29,8.2,9.1,44.2,43.5]],["LVA","Latvia","Europe & Central Asia","High income",[26.3,44,3.6,3.9,19.8,18.5,10.8,9.9,64.1,64.7]],["LBN","Lebanon","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income",[49.9,26,3.3,1,15.7,2.6,8,null,73.8,35.7]],["LSO","Lesotho","Sub-Saharan Africa","Lower middle income",[2.4,2.4,3.8,6.6,33.7,28.1,15.1,12.1,51.5,51.4]],["LBR","Liberia","Sub-Saharan Africa","Low income",[3.2,4.8,35.9,33.8,16.8,22,null,null,44.5,43.3]],["LBY","Libya","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income",[48.7,48.5,4.4,2.4,34.8,73.5,4.1,null,72.4,28.3]],["LIE","Liechtenstein","Europe & Central Asia","High income",[6.3,8.9,0.1,0.2,37.3,39.1,36.9,34.2,54.7,57.4]],["LTU","Lithuania","Europe & Central Asia","High income",[41.5,85.5,3.4,2.4,27,22.9,17.2,13.6,59.2,64.2]],["LUX","Luxembourg","Europe & Central Asia","High income",[60.1,93.3,0.2,0.2,11.5,9.7,5.5,4,79.7,81.2]],["MAC","Macao SAR, China","East Asia & Pacific","High income",[44.9,49.5,null,null,7.7,4.7,0.6,0.6,91.8,92]],["MDG","Madagascar","Sub-Saharan Africa","Low income",[11.3,17.6,25.7,21.9,19,22.9,8.5,13.1,50.8,49.3]],["MWI","Malawi","Sub-Saharan Africa","Low income",[9.2,11.3,23,31.8,17.6,17.1,11.3,11,53.2,44.2]],["MYS","Malaysia","East Asia & Pacific","Upper middle income",[301.4,422.2,8.3,8.1,38.4,37,22.3,22.5,52,53.7]],["MDV","Maldives","South Asia","Upper middle income",[4.1,7.1,5.5,3.8,10.7,9.2,1.9,1.6,72.4,72.1]],["MLI","Mali","Sub-Saharan Africa","Low income",[15.6,26.8,30.5,32.6,22.4,24.4,8.9,7.3,40.1,36.1]],["MLT","Malta","Middle East, North Africa, Afghanistan & Pakistan","High income",[11.3,25,0.9,0.5,12.1,10.6,7.2,5.7,76.1,81.6]],["MHL","Marshall Islands","East Asia & Pacific","Upper middle income",[0.2,0.3,12.4,19.9,11.3,13.4,3.2,3.2,75.7,68.2]],["MRT","Mauritania","Sub-Saharan Africa","Lower middle income",[6.2,10.9,20.6,19.3,22.7,30.5,7.4,5,46.5,42.4]],["MUS","Mauritius","Sub-Saharan Africa","Upper middle income",[12.2,14.9,3,4.2,18.9,17.8,12.8,11.1,66,64.4]],["MEX","Mexico","Latin America & Caribbean","Upper middle income",[1213.3,1830.5,3.1,3.9,30.8,31,19.8,20.1,60.5,58.6]],["FSM","Micronesia, Fed. Sts.","East Asia & Pacific","Upper middle income",[0.3,0.5,26.5,22.3,6,4.9,0.4,0.5,61,66.5]],["MDA","Moldova","Europe & Central Asia","Upper middle income",[7.8,18.2,12.8,7.3,21.1,16.8,10,7.6,53.3,61.7]],["MCO","Monaco","Europe & Central Asia","High income",[6.3,11.1,null,null,17.6,12.8,null,null,82.4,87.2]],["MNG","Mongolia","East Asia & Pacific","Upper middle income",[11.6,23.8,14.1,7.3,31.5,38.1,7,5.6,46.2,44.3]],["MNE","Montenegro","Europe & Central Asia","Upper middle income",[4,8.3,5,3.5,14.4,12.2,3.6,3.3,63.1,63.8]],["MAR","Morocco","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income",[110.4,160.6,11.8,10.6,25.6,25.6,15,15.3,52.2,52.7]],["MOZ","Mozambique","Sub-Saharan Africa","Low income",[16.2,22.8,23.6,25.2,18.6,21.9,8.3,6.4,46.6,41.1]],["MMR","Myanmar","East Asia & Pacific","Lower middle income",[59.6,74.1,26.8,25.3,34.5,36.2,20.8,25.1,38.8,38.5]],["NAM","Namibia","Sub-Saharan Africa","Lower middle income",[11.3,13.6,6.7,7.2,27.6,29.5,11.4,10.3,57.9,54.1]],["NPL","Nepal","South Asia","Lower middle income",[24.4,43.3,26.5,21.7,13.2,12.1,5.4,5,50.5,54.9]],["NLD","Netherlands","Europe & Central Asia","High income",[775.7,1213.9,1.8,1.7,17.4,17.5,10.1,10.1,70.5,70.5]],["NCL","New Caledonia","East Asia & Pacific","High income",[8.7,8.5,1.9,null,22.1,null,5.9,null,68.1,null]],["NZL","New Zealand","East Asia & Pacific","High income",[178.1,261.5,4.5,4,21.2,19.4,11.3,8.3,65.9,68.2]],["NIC","Nicaragua","Latin America & Caribbean","Lower middle income",[12.8,19.7,16.1,14.5,25.7,27.4,14.2,13.4,48.6,46.8]],["NER","Niger","Sub-Saharan Africa","Low income",[9.7,19.7,32.4,48,22.5,17.3,7.6,7,38.5,32.2]],["NGA","Nigeria","Sub-Saharan Africa","Lower middle income",[493,252.3,20.6,25.9,20.2,18.2,9.4,8.7,58.1,53.7]],["MKD","North Macedonia","Europe & Central Asia","Upper middle income",[10.1,17,9.7,6.1,23.9,24.1,11.8,14.3,53.7,56.2]],["MNP","Northern Mariana Islands","East Asia & Pacific","High income",[0.9,1.1,null,null,null,null,null,null,null,null]],["NOR","Norway","Europe & Central Asia","High income",[400.7,500.9,1.4,1.7,30.9,36,6.9,5.8,57.2,53.5]],["OMN","Oman","Middle East, North Africa, Afghanistan & Pakistan","High income",[78.7,107.1,1.7,2.6,53.1,54.2,8.9,10,50.1,46]],["PAK","Pakistan","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income",[300,371.7,23.3,23.7,19.6,20.3,12.3,13.1,52.7,50.7]],["PLW","Palau","East Asia & Pacific","High income",[0.3,0.3,3,2.7,8,13,0.9,1.2,79.4,73.1]],["PAN","Panama","Latin America & Caribbean","High income",[55.8,86.5,2.9,2.7,26.6,25.5,6.3,4.9,66.7,69.3]],["PNG","Papua New Guinea","East Asia & Pacific","Lower middle income",[21.7,30.8,17.5,17,34.8,36.5,1.8,1.6,43.3,42]],["PRY","Paraguay","Latin America & Caribbean","Upper middle income",[36.2,44.7,9.4,11.2,34.6,32.3,19.4,19.2,48.6,48.4]],["PER","Peru","Latin America & Caribbean","Upper middle income",[189.8,291.8,7,7.5,30.3,34.3,13.8,12.2,54,50.9]],["PHL","Philippines","East Asia & Pacific","Upper middle income",[306.4,461.7,11,9.1,30.5,27.7,19.9,15.7,58.5,63.2]],["POL","Poland","Europe & Central Asia","High income",[480.1,917.8,2.5,2.5,31,27.2,17.7,16.1,55.3,59.1]],["PRT","Portugal","Europe & Central Asia","High income",[199,313.7,2,2,19.6,18.7,12.3,11.7,65.4,66.3]],["PRI","Puerto Rico (US)","Latin America & Caribbean","High income",[103.4,126,0.8,0.7,50.9,47.2,47.9,44.1,47.9,51.8]],["QAT","Qatar","Middle East, North Africa, Afghanistan & Pakistan","High income",[161.7,216.3,0.2,0.3,57.4,58.8,8.9,8.2,46.1,45.3]],["ROU","Romania","Europe & Central Asia","High income",[177.9,382.6,4.4,2.8,30.8,25.3,20.2,13.2,52.6,62.6]],["RUS","Russian Federation","Europe & Central Asia","High income",[1363.5,2186.5,3.9,2.9,29.8,31.4,12.4,13.3,56.1,57.7]],["RWA","Rwanda","Sub-Saharan Africa","Low income",[8.4,15.1,23.1,20.8,17.6,22.1,6.9,8.1,50.3,52.2]],["WSM","Samoa","East Asia & Pacific","Upper middle income",[0.8,1.2,8.3,9.8,14.5,10.6,6.4,5.2,69.4,69.4]],["SMR","San Marino","Europe & Central Asia","High income",[1.4,2,0,0,32,35.8,28.5,31.8,59.3,56.9]],["STP","Sao Tome and Principe","Sub-Saharan Africa","Lower middle income",[0.3,0.8,14.1,12.5,11.7,2.3,2.7,0.6,74,81.1]],["SAU","Saudi Arabia","Middle East, North Africa, Afghanistan & Pakistan","High income",[693.4,1254.1,2.8,2.5,44.6,45.2,13.1,16.1,51.6,46.9]],["SEN","Senegal","Sub-Saharan Africa","Lower middle income",[17.8,32.2,14.3,15.6,23.6,25.4,17,14.2,51.4,49.1]],["SRB","Serbia","Europe & Central Asia","Upper middle income",[41.3,90.1,5.6,3.2,26.6,23.1,17.8,12.7,51.8,58.8]],["SYC","Seychelles","Sub-Saharan Africa","High income",[1.4,2.2,2.1,2.6,14.2,13.4,5.9,5.1,67.2,68.9]],["SLE","Sierra Leone","Sub-Saharan Africa","Low income",[6.8,7,34.3,29.2,16.6,25.6,5.7,7,45.8,42.6]],["SGP","Singapore","East Asia & Pacific","High income",[308,572.9,0,0,24.3,21.5,18.1,16.3,70,73.1]],["SXM","Sint Maarten (Dutch part)","Latin America & Caribbean","High income",[1.4,1.8,0.1,null,7,null,2.3,null,87,null]],["SVK","Slovak Republic","Europe & Central Asia","High income",[89.2,140.9,2,1.6,29.9,28.9,18.8,16.3,58.1,60]],["SVN","Slovenia","Europe & Central Asia","High income",[42.7,73,2,1.5,27.6,29.1,20,19.4,56.3,57.9]],["SLB","Solomon Islands","East Asia & Pacific","Lower middle income",[1.3,1.6,33.2,29.7,15.6,23.4,7.9,10.1,51.1,46.9]],["SOM","Somalia, Fed. Rep.","Sub-Saharan Africa","Low income",[6.2,12,null,null,null,null,null,null,null,null]],["ZAF","South Africa","Sub-Saharan Africa","Upper middle income",[346.7,401.1,2.2,2.8,23.7,24.3,12.5,12.8,64.1,63]],["SSD","South Sudan","Sub-Saharan Africa","Low income",[12,null,10.4,null,33.1,null,3.5,null,56.6,null]],["ESP","Spain","Europe & Central Asia","High income",[1206.2,1725.7,2.7,2.8,19.9,19.5,11,10.8,68.2,68.9]],["LKA","Sri Lanka","South Asia","Upper middle income",[85.1,99.6,8.2,8.4,29.5,25.5,16.2,17.5,54.2,57.5]],["KNA","St. Kitts and Nevis","Latin America & Caribbean","High income",[1,1.1,0.8,1.3,22.7,20.9,6.5,3.9,63.9,66.1]],["LCA","St. Lucia","Latin America & Caribbean","Upper middle income",[1.8,2.6,2.2,1.5,10.9,10.3,2.9,3.4,74,74.8]],["MAF","St. Martin (French part)","Latin America & Caribbean","High income",[0.8,null,null,null,null,null,null,null,null,null]],["VCT","St. Vincent and the Grenadines","Latin America & Caribbean","Upper middle income",[0.8,1.2,6.3,3.5,14.9,15.4,4.8,3.8,64.7,66.4]],["SDN","Sudan","Sub-Saharan Africa","Low income",[51.7,49.7,31.4,22.2,15.4,23.2,null,null,53.2,54.7]],["SUR","Suriname","Latin America & Caribbean","Upper middle income",[5.1,4.4,10.4,6.8,27.3,35.1,11.5,19.8,54.5,50.8]],["SWE","Sweden","Europe & Central Asia","High income",[501.6,604.8,1.3,1.4,22.3,21.6,13.8,13.1,65.2,66.5]],["CHE","Switzerland","Europe & Central Asia","High income",[706.2,969.9,0.6,0.6,24.7,25.4,17.9,19.1,71.5,71.5]],["SYR","Syrian Arab Republic","Middle East, North Africa, Afghanistan & Pakistan","Low income",[16.5,23.7,33.1,42.9,15.5,11.9,null,null,51.4,44.7]],["TJK","Tajikistan","Europe & Central Asia","Lower middle income",[8.3,14.4,21.6,23.1,30.2,32.4,10.7,13.2,39.2,36.5]],["TZA","Tanzania","Sub-Saharan Africa","Lower middle income",[47.4,79.2,26.7,23.3,24.5,28.6,7.9,8.4,40.4,29.6]],["THA","Thailand","East Asia & Pacific","Upper middle income",[401.3,529.4,8.9,8.9,36.2,31.8,27.4,24.2,54.9,59.3]],["TLS","Timor-Leste","East Asia & Pacific","Lower middle income",[1.6,1.9,17.8,20.2,18.4,11.8,1,1.9,63.7,71.6]],["TGO","Togo","Sub-Saharan Africa","Lower middle income",[5.8,10.6,18.9,21.3,22.9,20.4,14.9,11.4,49.2,49.2]],["TON","Tonga","East Asia & Pacific","Upper middle income",[0.4,0.6,16.9,18.6,15.5,17.7,6,5.5,53.4,49.5]],["TTO","Trinidad and Tobago","Latin America & Caribbean","High income",[26.8,25.6,0.9,0.8,36,34.6,14.2,14.4,58.5,59.2]],["TUN","Tunisia","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income",[45.8,51.4,9.2,9.7,24.9,22.6,14,14.8,58.9,62.6]],["TUR","Turkiye","Europe & Central Asia","Upper middle income",[865.5,1359.1,6.9,5.8,28,25.5,16.8,16.8,53.4,57.5]],["TKM","Turkmenistan","Europe & Central Asia","Upper middle income",[35.8,44.2,9.3,12.2,54.3,37.5,null,null,32.3,47.5]],["TCA","Turks and Caicos Islands","Latin America & Caribbean","High income",[1.1,1.7,0.4,0.4,8.3,9.3,0.6,0.4,75.3,72.6]],["TUV","Tuvalu","East Asia & Pacific","Upper middle income",[0,0.1,15.9,null,7,null,null,null,null,null]],["UGA","Uganda","Sub-Saharan Africa","Low income",[32.4,53.9,23.5,24.6,27.1,24.9,17.6,15.1,44.3,43.1]],["UKR","Ukraine","Europe & Central Asia","Upper middle income",[91,190.8,12.1,7.3,21.7,19,11.9,8.4,51.2,60.4]],["ARE","United Arab Emirates","Middle East, North Africa, Afghanistan & Pakistan","High income",[382,552.3,0.7,0.8,42.2,44.3,8.9,9.4,57.1,54.9]],["GBR","United Kingdom","Europe & Central Asia","High income",[2945.6,3695.5,0.6,0.6,18.1,17.1,9.4,8,70.5,72.5]],["USA","United States","North America","High income",[18295,29298,1,null,18.5,null,11.6,null,76.4,null]],["URY","Uruguay","Latin America & Caribbean","High income",[57.7,82.3,6.1,6.4,25.4,17.2,13.2,10,59.3,65.1]],["UZB","Uzbekistan","Europe & Central Asia","Lower middle income",[97.6,121.4,25.8,17.7,24,32,13.3,20,42.2,46.3]],["VUT","Vanuatu","East Asia & Pacific","Lower middle income",[0.9,1.3,23.4,26.6,12.5,10.1,5.2,4,58.4,56.8]],["VEN","Venezuela, RB","Latin America & Caribbean","Lower middle income",[125.2,120.6,null,null,null,null,null,null,null,null]],["VNM","Viet Nam","East Asia & Pacific","Upper middle income",[239.3,476.3,14.5,12,34.3,37.5,21,24.3,42.2,42.4]],["VIR","Virgin Islands (U.S.)","Latin America & Caribbean","High income",[3.7,4.7,null,null,null,null,null,null,null,null]],["PSE","West Bank and Gaza","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income",[14,16,7.4,5.5,16.4,16.3,9.3,11.3,61.7,60.2]],["YEM","Yemen, Rep.","Middle East, North Africa, Afghanistan & Pakistan","Low income",[42.4,null,20.2,null,33.9,null,null,null,41.9,null]],["ZMB","Zambia","Sub-Saharan Africa","Lower middle income",[21.3,25.3,5,2.8,33.7,35.2,7.5,9,56.2,57.2]],["ZWE","Zimbabwe","Sub-Saharan Africa","Lower middle income",[20,41.5,8.3,8.7,22.4,35,11.9,15.6,58.7,50.6]],["WLD","World","Aggregates","Aggregates",[75839.4,111669.4,4.2,4.1,26.8,25.4,16.4,14.9,64.4,63.3]],["EAS","East Asia & Pacific","Aggregates","Aggregates",[22388.7,32200.5,6,5.6,35.2,33.6,24,22.2,57.3,59.3]],["ECS","Europe & Central Asia","Aggregates","Aggregates",[20639.4,29371.4,2.1,2,22.9,23,14.1,13.6,64.5,65.4]],["LCN","Latin America & Caribbean","Aggregates","Aggregates",[5289.4,7088.8,5.5,6.6,29.7,31.1,17.1,17.7,69.2,67.7]],["MEA","Middle East, North Africa, Afghanistan & Pakistan","Aggregates","Aggregates",[3561.6,5103,6.9,6.6,36.3,38,11.4,12.9,55.1,52]],["NAC","North America","Aggregates","Aggregates",[19858.2,31577.3,1.1,null,19,null,11.5,null,75.6,null]],["SAS","South Asia","Aggregates","Aggregates",[2414.5,4364.3,15.9,16.7,27.2,25.9,15.6,14,48.6,48.7]],["SSF","Sub-Saharan Africa","Aggregates","Aggregates",[1687.9,1989.9,16.3,18,24.1,25.2,10.2,9.9,54,49.9]],["LIC","Low income","Aggregates","Aggregates",[417.8,604.1,25.6,27.9,24.2,26.5,9.4,9,43.9,42.3]],["LMC","Lower middle income","Aggregates","Aggregates",[4583.3,6844.4,17.6,18.3,31.6,31.5,17,16.7,61.6,60]],["UMC","Upper middle income","Aggregates","Aggregates",[20660.1,32044.8,7.6,7,35.1,33.6,22.6,21.2,53.7,56.1]],["HIC","High income","Aggregates","Aggregates",[50180,72182.8,1.4,1.3,23,21.3,13.8,12,69.3,null]]],"all":[["AFG","Afghanistan","Middle East, North Africa, Afghanistan & Pakistan","Low income"],["ALB","Albania","Europe & Central Asia","Upper middle income"],["DZA","Algeria","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income"],["ASM","American Samoa","East Asia & Pacific","High income"],["AND","Andorra","Europe & Central Asia","High income"],["AGO","Angola","Sub-Saharan Africa","Lower middle income"],["ATG","Antigua and Barbuda","Latin America & Caribbean","High income"],["ARG","Argentina","Latin America & Caribbean","Upper middle income"],["ARM","Armenia","Europe & Central Asia","Upper middle income"],["ABW","Aruba","Latin America & Caribbean","High income"],["AUS","Australia","East Asia & Pacific","High income"],["AUT","Austria","Europe & Central Asia","High income"],["AZE","Azerbaijan","Europe & Central Asia","Upper middle income"],["BHS","Bahamas, The","Latin America & Caribbean","High income"],["BHR","Bahrain","Middle East, North Africa, Afghanistan & Pakistan","High income"],["BGD","Bangladesh","South Asia","Lower middle income"],["BRB","Barbados","Latin America & Caribbean","High income"],["BLR","Belarus","Europe & Central Asia","Upper middle income"],["BEL","Belgium","Europe & Central Asia","High income"],["BLZ","Belize","Latin America & Caribbean","Upper middle income"],["BEN","Benin","Sub-Saharan Africa","Lower middle income"],["BMU","Bermuda","North America","High income"],["BTN","Bhutan","South Asia","Lower middle income"],["BOL","Bolivia","Latin America & Caribbean","Lower middle income"],["BIH","Bosnia and Herzegovina","Europe & Central Asia","Upper middle income"],["BWA","Botswana","Sub-Saharan Africa","Upper middle income"],["BRA","Brazil","Latin America & Caribbean","Upper middle income"],["VGB","British Virgin Islands","Latin America & Caribbean","High income"],["BRN","Brunei Darussalam","East Asia & Pacific","High income"],["BGR","Bulgaria","Europe & Central Asia","High income"],["BFA","Burkina Faso","Sub-Saharan Africa","Low income"],["BDI","Burundi","Sub-Saharan Africa","Low income"],["CPV","Cabo Verde","Sub-Saharan Africa","Upper middle income"],["KHM","Cambodia","East Asia & Pacific","Lower middle income"],["CMR","Cameroon","Sub-Saharan Africa","Lower middle income"],["CAN","Canada","North America","High income"],["CYM","Cayman Islands","Latin America & Caribbean","High income"],["CAF","Central African Republic","Sub-Saharan Africa","Low income"],["TCD","Chad","Sub-Saharan Africa","Low income"],["CHI","Channel Islands","Europe & Central Asia","High income"],["CHL","Chile","Latin America & Caribbean","High income"],["CHN","China","East Asia & Pacific","Upper middle income"],["COL","Colombia","Latin America & Caribbean","Upper middle income"],["COM","Comoros","Sub-Saharan Africa","Lower middle income"],["COD","Congo, Dem. Rep.","Sub-Saharan Africa","Low income"],["COG","Congo, Rep.","Sub-Saharan Africa","Lower middle income"],["CRI","Costa Rica","Latin America & Caribbean","High income"],["CIV","Cote d'Ivoire","Sub-Saharan Africa","Lower middle income"],["HRV","Croatia","Europe & Central Asia","High income"],["CUB","Cuba","Latin America & Caribbean","Upper middle income"],["CUW","Curacao","Latin America & Caribbean","High income"],["CYP","Cyprus","Europe & Central Asia","High income"],["CZE","Czechia","Europe & Central Asia","High income"],["DNK","Denmark","Europe & Central Asia","High income"],["DJI","Djibouti","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income"],["DMA","Dominica","Latin America & Caribbean","Upper middle income"],["DOM","Dominican Republic","Latin America & Caribbean","Upper middle income"],["ECU","Ecuador","Latin America & Caribbean","Upper middle income"],["EGY","Egypt, Arab Rep.","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income"],["SLV","El Salvador","Latin America & Caribbean","Upper middle income"],["GNQ","Equatorial Guinea","Sub-Saharan Africa","Upper middle income"],["ERI","Eritrea","Sub-Saharan Africa","Low income"],["EST","Estonia","Europe & Central Asia","High income"],["SWZ","Eswatini","Sub-Saharan Africa","Lower middle income"],["ETH","Ethiopia","Sub-Saharan Africa","Low income"],["FRO","Faroe Islands","Europe & Central Asia","High income"],["FJI","Fiji","East Asia & Pacific","Upper middle income"],["FIN","Finland","Europe & Central Asia","High income"],["FRA","France","Europe & Central Asia","High income"],["PYF","French Polynesia","East Asia & Pacific","High income"],["GAB","Gabon","Sub-Saharan Africa","Upper middle income"],["GMB","Gambia, The","Sub-Saharan Africa","Low income"],["GEO","Georgia","Europe & Central Asia","Upper middle income"],["DEU","Germany","Europe & Central Asia","High income"],["GHA","Ghana","Sub-Saharan Africa","Lower middle income"],["GIB","Gibraltar","Europe & Central Asia","High income"],["GRC","Greece","Europe & Central Asia","High income"],["GRL","Greenland","Europe & Central Asia","High income"],["GRD","Grenada","Latin America & Caribbean","Upper middle income"],["GUM","Guam","East Asia & Pacific","High income"],["GTM","Guatemala","Latin America & Caribbean","Upper middle income"],["GIN","Guinea","Sub-Saharan Africa","Lower middle income"],["GNB","Guinea-Bissau","Sub-Saharan Africa","Low income"],["GUY","Guyana","Latin America & Caribbean","High income"],["HTI","Haiti","Latin America & Caribbean","Lower middle income"],["HND","Honduras","Latin America & Caribbean","Lower middle income"],["HKG","Hong Kong SAR, China","East Asia & Pacific","High income"],["HUN","Hungary","Europe & Central Asia","High income"],["ISL","Iceland","Europe & Central Asia","High income"],["IND","India","South Asia","Lower middle income"],["IDN","Indonesia","East Asia & Pacific","Upper middle income"],["IRN","Iran, Islamic Rep.","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income"],["IRQ","Iraq","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income"],["IRL","Ireland","Europe & Central Asia","High income"],["IMN","Isle of Man","Europe & Central Asia","High income"],["ISR","Israel","Middle East, North Africa, Afghanistan & Pakistan","High income"],["ITA","Italy","Europe & Central Asia","High income"],["JAM","Jamaica","Latin America & Caribbean","Upper middle income"],["JPN","Japan","East Asia & Pacific","High income"],["JOR","Jordan","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income"],["KAZ","Kazakhstan","Europe & Central Asia","Upper middle income"],["KEN","Kenya","Sub-Saharan Africa","Lower middle income"],["KIR","Kiribati","East Asia & Pacific","Lower middle income"],["PRK","Korea, Dem. People's Rep.","East Asia & Pacific","Low income"],["KOR","Korea, Rep.","East Asia & Pacific","High income"],["XKX","Kosovo","Europe & Central Asia","Upper middle income"],["KWT","Kuwait","Middle East, North Africa, Afghanistan & Pakistan","High income"],["KGZ","Kyrgyz Republic","Europe & Central Asia","Lower middle income"],["LAO","Lao PDR","East Asia & Pacific","Lower middle income"],["LVA","Latvia","Europe & Central Asia","High income"],["LBN","Lebanon","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income"],["LSO","Lesotho","Sub-Saharan Africa","Lower middle income"],["LBR","Liberia","Sub-Saharan Africa","Low income"],["LBY","Libya","Middle East, North Africa, Afghanistan & Pakistan","Upper middle income"],["LIE","Liechtenstein","Europe & Central Asia","High income"],["LTU","Lithuania","Europe & Central Asia","High income"],["LUX","Luxembourg","Europe & Central Asia","High income"],["MAC","Macao SAR, China","East Asia & Pacific","High income"],["MDG","Madagascar","Sub-Saharan Africa","Low income"],["MWI","Malawi","Sub-Saharan Africa","Low income"],["MYS","Malaysia","East Asia & Pacific","Upper middle income"],["MDV","Maldives","South Asia","Upper middle income"],["MLI","Mali","Sub-Saharan Africa","Low income"],["MLT","Malta","Middle East, North Africa, Afghanistan & Pakistan","High income"],["MHL","Marshall Islands","East Asia & Pacific","Upper middle income"],["MRT","Mauritania","Sub-Saharan Africa","Lower middle income"],["MUS","Mauritius","Sub-Saharan Africa","Upper middle income"],["MEX","Mexico","Latin America & Caribbean","Upper middle income"],["FSM","Micronesia, Fed. Sts.","East Asia & Pacific","Upper middle income"],["MDA","Moldova","Europe & Central Asia","Upper middle income"],["MCO","Monaco","Europe & Central Asia","High income"],["MNG","Mongolia","East Asia & Pacific","Upper middle income"],["MNE","Montenegro","Europe & Central Asia","Upper middle income"],["MAR","Morocco","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income"],["MOZ","Mozambique","Sub-Saharan Africa","Low income"],["MMR","Myanmar","East Asia & Pacific","Lower middle income"],["NAM","Namibia","Sub-Saharan Africa","Lower middle income"],["NRU","Naoero","East Asia & Pacific","High income"],["NPL","Nepal","South Asia","Lower middle income"],["NLD","Netherlands","Europe & Central Asia","High income"],["NCL","New Caledonia","East Asia & Pacific","High income"],["NZL","New Zealand","East Asia & Pacific","High income"],["NIC","Nicaragua","Latin America & Caribbean","Lower middle income"],["NER","Niger","Sub-Saharan Africa","Low income"],["NGA","Nigeria","Sub-Saharan Africa","Lower middle income"],["MKD","North Macedonia","Europe & Central Asia","Upper middle income"],["MNP","Northern Mariana Islands","East Asia & Pacific","High income"],["NOR","Norway","Europe & Central Asia","High income"],["OMN","Oman","Middle East, North Africa, Afghanistan & Pakistan","High income"],["PAK","Pakistan","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income"],["PLW","Palau","East Asia & Pacific","High income"],["PAN","Panama","Latin America & Caribbean","High income"],["PNG","Papua New Guinea","East Asia & Pacific","Lower middle income"],["PRY","Paraguay","Latin America & Caribbean","Upper middle income"],["PER","Peru","Latin America & Caribbean","Upper middle income"],["PHL","Philippines","East Asia & Pacific","Upper middle income"],["POL","Poland","Europe & Central Asia","High income"],["PRT","Portugal","Europe & Central Asia","High income"],["PRI","Puerto Rico (US)","Latin America & Caribbean","High income"],["QAT","Qatar","Middle East, North Africa, Afghanistan & Pakistan","High income"],["ROU","Romania","Europe & Central Asia","High income"],["RUS","Russian Federation","Europe & Central Asia","High income"],["RWA","Rwanda","Sub-Saharan Africa","Low income"],["WSM","Samoa","East Asia & Pacific","Upper middle income"],["SMR","San Marino","Europe & Central Asia","High income"],["STP","Sao Tome and Principe","Sub-Saharan Africa","Lower middle income"],["SAU","Saudi Arabia","Middle East, North Africa, Afghanistan & Pakistan","High income"],["SEN","Senegal","Sub-Saharan Africa","Lower middle income"],["SRB","Serbia","Europe & Central Asia","Upper middle income"],["SYC","Seychelles","Sub-Saharan Africa","High income"],["SLE","Sierra Leone","Sub-Saharan Africa","Low income"],["SGP","Singapore","East Asia & Pacific","High income"],["SXM","Sint Maarten (Dutch part)","Latin America & Caribbean","High income"],["SVK","Slovak Republic","Europe & Central Asia","High income"],["SVN","Slovenia","Europe & Central Asia","High income"],["SLB","Solomon Islands","East Asia & Pacific","Lower middle income"],["SOM","Somalia, Fed. Rep.","Sub-Saharan Africa","Low income"],["ZAF","South Africa","Sub-Saharan Africa","Upper middle income"],["SSD","South Sudan","Sub-Saharan Africa","Low income"],["ESP","Spain","Europe & Central Asia","High income"],["LKA","Sri Lanka","South Asia","Upper middle income"],["KNA","St. Kitts and Nevis","Latin America & Caribbean","High income"],["LCA","St. Lucia","Latin America & Caribbean","Upper middle income"],["MAF","St. Martin (French part)","Latin America & Caribbean","High income"],["VCT","St. Vincent and the Grenadines","Latin America & Caribbean","Upper middle income"],["SDN","Sudan","Sub-Saharan Africa","Low income"],["SUR","Suriname","Latin America & Caribbean","Upper middle income"],["SWE","Sweden","Europe & Central Asia","High income"],["CHE","Switzerland","Europe & Central Asia","High income"],["SYR","Syrian Arab Republic","Middle East, North Africa, Afghanistan & Pakistan","Low income"],["TJK","Tajikistan","Europe & Central Asia","Lower middle income"],["TZA","Tanzania","Sub-Saharan Africa","Lower middle income"],["THA","Thailand","East Asia & Pacific","Upper middle income"],["TLS","Timor-Leste","East Asia & Pacific","Lower middle income"],["TGO","Togo","Sub-Saharan Africa","Lower middle income"],["TON","Tonga","East Asia & Pacific","Upper middle income"],["TTO","Trinidad and Tobago","Latin America & Caribbean","High income"],["TUN","Tunisia","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income"],["TUR","Turkiye","Europe & Central Asia","Upper middle income"],["TKM","Turkmenistan","Europe & Central Asia","Upper middle income"],["TCA","Turks and Caicos Islands","Latin America & Caribbean","High income"],["TUV","Tuvalu","East Asia & Pacific","Upper middle income"],["UGA","Uganda","Sub-Saharan Africa","Low income"],["UKR","Ukraine","Europe & Central Asia","Upper middle income"],["ARE","United Arab Emirates","Middle East, North Africa, Afghanistan & Pakistan","High income"],["GBR","United Kingdom","Europe & Central Asia","High income"],["USA","United States","North America","High income"],["URY","Uruguay","Latin America & Caribbean","High income"],["UZB","Uzbekistan","Europe & Central Asia","Lower middle income"],["VUT","Vanuatu","East Asia & Pacific","Lower middle income"],["VEN","Venezuela, RB","Latin America & Caribbean","Lower middle income"],["VNM","Viet Nam","East Asia & Pacific","Upper middle income"],["VIR","Virgin Islands (U.S.)","Latin America & Caribbean","High income"],["PSE","West Bank and Gaza","Middle East, North Africa, Afghanistan & Pakistan","Lower middle income"],["YEM","Yemen, Rep.","Middle East, North Africa, Afghanistan & Pakistan","Low income"],["ZMB","Zambia","Sub-Saharan Africa","Lower middle income"],["ZWE","Zimbabwe","Sub-Saharan Africa","Lower middle income"],["WLD","World","Aggregates","Aggregates"],["EAS","East Asia & Pacific","Aggregates","Aggregates"],["ECS","Europe & Central Asia","Aggregates","Aggregates"],["LCN","Latin America & Caribbean","Aggregates","Aggregates"],["MEA","Middle East, North Africa, Afghanistan & Pakistan","Aggregates","Aggregates"],["NAC","North America","Aggregates","Aggregates"],["SAS","South Asia","Aggregates","Aggregates"],["SSF","Sub-Saharan Africa","Aggregates","Aggregates"],["LIC","Low income","Aggregates","Aggregates"],["LMC","Lower middle income","Aggregates","Aggregates"],["UMC","Upper middle income","Aggregates","Aggregates"],["HIC","High income","Aggregates","Aggregates"]]}</script>
+  <script>"use strict";
+
+const xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const sheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const documentRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const packageRelationships = "http://schemas.openxmlformats.org/package/2006/relationships";
+
+function escapeXml(value) {
+  return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+}
+
+function columnLetter(index) {
+  let result = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    result = String.fromCharCode(65 + (n - 1) % 26) + result;
+  }
+  return result;
+}
+
+function worksheetXml({rows, widths, percentages = [], numeric = [], filter = false}) {
+  const columns = widths.map((width, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + width + '" customWidth="1"/>').join("");
+  const lastColumn = columnLetter(widths.length - 1);
+  const rowXml = rows.map((row, rowIndex) => {
+    const n = rowIndex + 1;
+    const cells = row.map((v, col) => {
+      if (v == null) return "";
+      const ref = columnLetter(col) + n;
+      const style = rowIndex === 0 ? 1 : percentages.includes(col) ? 2 : numeric.includes(col) ? 3 : 0;
+      const start = '<c r="' + ref + '" s="' + style + '"';
+      return typeof v === "number" ? start + '><v>' + v + '</v></c>'
+        : start + ' t="inlineStr"><is><t xml:space="preserve">' + escapeXml(v) + '</t></is></c>';
+    }).join("");
+    return '<row r="' + n + '">' + cells + '</row>';
+  }).join("");
+  return xmlHeader + '<worksheet xmlns="' + sheetNamespace + '"><dimension ref="A1:' + lastColumn + rows.length
+    + '"/><sheetViews><sheetView workbookViewId="0" showGridLines="0">'
+    + (filter ? '<pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="C2" sqref="C2"/>' : "")
+    + '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>' + columns + '</cols><sheetData>' + rowXml
+    + '</sheetData>' + (filter ? '<autoFilter ref="A1:' + lastColumn + rows.length + '"/>' : "") + '</worksheet>';
+}
+
+function workbookStyles() {
+  return xmlHeader + '<styleSheet xmlns="' + sheetNamespace + '">'
+    + '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0"/></numFmts>'
+    + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+    + '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+    + '<fill><patternFill patternType="solid"><fgColor rgb="FF234867"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+    + '<xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+    + '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+}
+
+function createWorkbook(sheets) {
+  const relationships = (entries) => xmlHeader + '<Relationships xmlns="' + packageRelationships + '">'
+    + entries.map(([id, type, target]) => '<Relationship Id="' + id + '" Type="' + documentRelationships + '/' + type + '" Target="' + target + '"/>').join("")
+    + '</Relationships>';
+  const kinds = [
+    ["/xl/workbook.xml", "spreadsheetml.sheet.main"],
+    ["/xl/styles.xml", "spreadsheetml.styles"],
+    ...sheets.map((_, i) => ["/xl/worksheets/sheet" + (i + 1) + ".xml", "spreadsheetml.worksheet"]),
+  ];
+  const files = {
+    "[Content_Types].xml": xmlHeader + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+      + kinds.map(([part, type]) => '<Override PartName="' + part + '" ContentType="application/vnd.openxmlformats-officedocument.' + type + '+xml"/>').join("")
+      + '</Types>',
+    "_rels/.rels": relationships([["rId1", "officeDocument", "xl/workbook.xml"]]),
+    "xl/workbook.xml": xmlHeader + '<workbook xmlns="' + sheetNamespace + '" xmlns:r="' + documentRelationships + '">'
+      + '<bookViews><workbookView activeTab="0"/></bookViews><sheets>' + sheets.map(({name}, i) =>
+        '<sheet name="' + escapeXml(name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join("") + '</sheets></workbook>',
+    "xl/_rels/workbook.xml.rels": relationships([
+      ...sheets.map((_, i) => ["rId" + (i + 1), "worksheet", "worksheets/sheet" + (i + 1) + ".xml"]),
+      ["rId" + (sheets.length + 1), "styles", "styles.xml"],
+    ]),
+    "xl/styles.xml": workbookStyles(),
+  };
+  sheets.forEach((sheet, i) => { files["xl/worksheets/sheet" + (i + 1) + ".xml"] = worksheetXml(sheet); });
+  return storeZip(files);
+}
+
+const crcTable = Uint32Array.from({length: 256}, (_, i) => {
+  for (let bit = 0; bit < 8; bit++) i = i & 1 ? 0xedb88320 ^ (i >>> 1) : i >>> 1;
+  return i;
+});
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function storeZip(files) {
+  const encoder = new TextEncoder();
+  const chunks = [], directory = [];
+  let offset = 0, directorySize = 0;
+  for (const [name, contents] of Object.entries(files)) {
+    const filename = encoder.encode(name);
+    const payload = encoder.encode(contents);
+    const checksum = crc32(payload);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(12, 33, true);
+    local.setUint32(14, checksum, true);
+    local.setUint32(18, payload.length, true);
+    local.setUint32(22, payload.length, true);
+    local.setUint16(26, filename.length, true);
+    chunks.push(local.buffer, filename, payload);
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true);
+    central.setUint16(4, 20, true);
+    central.setUint16(6, 20, true);
+    central.setUint16(14, 33, true);
+    central.setUint32(16, checksum, true);
+    central.setUint32(20, payload.length, true);
+    central.setUint32(24, payload.length, true);
+    central.setUint16(28, filename.length, true);
+    central.setUint32(42, offset, true);
+    directory.push(central.buffer, filename);
+    offset += 30 + filename.length + payload.length;
+    directorySize += 46 + filename.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  const count = Object.keys(files).length;
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, count, true);
+  end.setUint16(10, count, true);
+  end.setUint32(12, directorySize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...directory, end.buffer]);
+}
+</script>
+  <script>"use strict";
+
+const settings = JSON.parse(document.getElementById("wdi-data").textContent);
+const byId = id => document.getElementById(id);
+const fields = settings.indicators;
+const years = Array.from({length: settings.to - settings.from + 1}, (_, i) => settings.from + i);
+const tableUrl = "https://wdi.worldbank.org/table/4.2";
+const apiBase = "https://api.worldbank.org/v2/country/all/indicator/";
+const rowById = new Map(settings.rows.map(row => [row[0], row[4]]));
+const format = new Intl.NumberFormat("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const knownAliases = {KOR: "한국 대한민국 South Korea", PRK: "북한 North Korea", USA: "미국", JPN: "일본", CHN: "중국", WLD: "세계 전세계", LCN: "라틴아메리카 중남미 LAC"};
+const aggregate = row => row[2] === "Aggregates";
+const valueAt = (series, year, index) => series?.[year]?.[index] ?? null;
+let active = null;
+let pending;
+let sortKey = null;
+let sortDescending = true;
+
+function options(id, entries, selected) {
+  byId(id).replaceChildren(...entries.map(([key, label]) => new Option(label, key, false, String(key) === String(selected))));
+}
+
+function textNode(tag, label, className) {
+  const element = document.createElement(tag);
+  element.textContent = label;
+  if (className) element.className = className;
+  return element;
+}
+
+function setStatus(label, error = false) {
+  byId("status").textContent = label;
+  byId("status").dataset.error = String(error);
+}
+
+function currentRows() {
+  const yearA = Number(byId("year-a").value);
+  const yearB = Number(byId("year-b").value);
+  const selection = byId("region").value;
+  const query = byId("search").value.trim().toLocaleLowerCase();
+  const dataset = active ? settings.all : settings.rows;
+  const rows = dataset.filter(row => {
+    const [code, name, region, income] = row;
+    const [kind, filter] = selection.split("|");
+    const match = kind === "all" || (kind === "aggregate" && aggregate(row))
+      || (kind === "country" && !aggregate(row))
+      || (kind === "region" && region === filter)
+      || (kind === "income" && income === filter);
+    return match && (!query || [code, name, knownAliases[code]].some(term => term?.toLocaleLowerCase().includes(query)));
+  }).map(row => {
+    const values = fields.flatMap((_, i) => [getValue(row[0], yearA, i), getValue(row[0], yearB, i)]);
+    return {row, values};
+  });
+  if (sortKey !== null) {
+    rows.sort((first, second) => {
+      const a = first.values[sortKey], b = second.values[sortKey];
+      if (a === null || b === null) return Number(a === null) - Number(b === null);
+      return sortDescending ? b - a : a - b;
+    });
+  }
+  return {yearA, yearB, rows};
+}
+
+function getValue(code, year, index) {
+  if (active) {
+    const raw = valueAt(active.values[code], year, index);
+    return raw === null ? null : index === 0 ? raw / 1e9 : raw;
+  }
+  const yearIndex = settings.tableYears.indexOf(year);
+  return yearIndex < 0 ? null : rowById.get(code)?.[index * 2 + yearIndex] ?? null;
+}
+
+function appendValues(row, values, paired = false) {
+  values.forEach((value, index) => {
+    const cell = textNode("td", value === null ? "–" : format.format(value), value === null ? "nil" : "");
+    if (value === null) cell.setAttribute("aria-label", "관측값 없음");
+    if (paired && index % 2) cell.classList.add("year-b");
+    row.append(cell);
+  });
+}
+
+function renderComparison() {
+  const {yearA, yearB, rows} = currentRows();
+  const head = document.createElement("thead");
+  const groups = document.createElement("tr");
+  const headings = document.createElement("tr");
+  const economy = textNode("th", "국가·지역", "row-title");
+  economy.rowSpan = 2;
+  economy.scope = "col";
+  groups.append(economy);
+  fields.forEach(([, label, , unit], index) => {
+    const group = textNode("th", label, "year-b");
+    group.colSpan = 2;
+    group.scope = "colgroup";
+    group.append(textNode("small", unit));
+    groups.append(group);
+    [yearA, yearB].forEach((year, offset) => {
+      const key = index * 2 + offset;
+      const cell = textNode("th", "", offset ? "year-b" : "");
+      cell.scope = "col";
+      const selected = key === sortKey;
+      if (selected) cell.setAttribute("aria-sort", sortDescending ? "descending" : "ascending");
+      const button = textNode("button", year + (selected ? (sortDescending ? " ↓" : " ↑") : ""));
+      button.type = "button";
+      button.setAttribute("aria-label", label + " " + year + "년 정렬");
+      button.addEventListener("click", () => {
+        sortDescending = key === sortKey ? !sortDescending : true;
+        sortKey = key;
+        renderComparison();
+        byId("comparison").querySelectorAll("thead button")[key].focus();
+      });
+      cell.append(button);
+      headings.append(cell);
+    });
+  });
+  head.append(groups, headings);
+  const body = document.createElement("tbody");
+  for (const {row, values} of rows) {
+    const [code, name] = row;
+    const tr = document.createElement("tr");
+    if (aggregate(row)) tr.className = "aggregate";
+    const cell = textNode("th", "", "row-title");
+    cell.scope = "row";
+    const button = textNode("button", name, "economy-link");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      byId("economy").value = code;
+      showSeries(true);
+      byId("economy").focus();
+    });
+    cell.append(button, textNode("span", code, "code"));
+    tr.append(cell);
+    appendValues(tr, values, true);
+    body.append(tr);
+  }
+  byId("comparison").replaceChildren(head, body);
+  const summary = rows.length ? rows.length + "개 행" : "검색 조건에 맞는 국가·지역이 없습니다.";
+  byId("table-info").textContent = summary + (rows.length ? " / – 관측값 없음" : "");
+}
+
+function showSeries(show) {
+  byId("table-tab").setAttribute("aria-pressed", String(!show));
+  byId("series-tab").setAttribute("aria-pressed", String(show));
+  byId("table-view").hidden = show;
+  byId("series-view").hidden = !show;
+  if (show) renderSeries();
+}
+
+function seriesEntries() {
+  const code = byId("economy").value;
+  return (active ? years : settings.tableYears).map(year => [year, ...fields.map((_, i) => getValue(code, year, i))]);
+}
+
+function renderSeries() {
+  const entries = seriesEntries();
+  const head = document.createElement("thead");
+  const headings = document.createElement("tr");
+  for (const name of ["연도", ...fields.map(([, label, , unit]) => label + " (" + unit + ")")]) {
+    const th = textNode("th", name);
+    th.scope = "col";
+    headings.append(th);
+  }
+  head.append(headings);
+  const body = document.createElement("tbody");
+  for (const [year, ...values] of entries.slice().reverse()) {
+    const row = document.createElement("tr");
+    const cell = textNode("th", year);
+    cell.scope = "row";
+    row.append(cell);
+    appendValues(row, values);
+    body.append(row);
+  }
+  byId("series").replaceChildren(head, body);
+  drawChart(entries, Number(byId("metric").value));
+}
+
+function drawChart(entries, metric) {
+  const chart = byId("chart");
+  const points = entries.map(row => [row[0], row[metric + 1]]);
+  const values = points.flatMap(([, value]) => value === null ? [] : [value]);
+  chart.hidden = !values.length;
+  byId("chart-empty").hidden = Boolean(values.length);
+  if (!values.length) return;
+  const [, label, , unit] = fields[metric];
+  chart.setAttribute("aria-label", byId("economy").selectedOptions[0].text + " " + label + " (" + unit + ") 추이");
+  const ctx = chart.getContext("2d");
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(...values, 0);
+  const span = hi - lo || 1;
+  const left = 72, right = chart.width - 23, top = 20, bottom = chart.height - 35;
+  const x = i => left + (right - left) * i / Math.max(1, points.length - 1);
+  const y = value => bottom - (bottom - top) * (value - lo) / span;
+  ctx.clearRect(0, 0, chart.width, chart.height);
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = "#526980";
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + span * i / 4;
+    ctx.strokeStyle = "#dbe4ee";
+    ctx.beginPath();
+    ctx.moveTo(left, y(v));
+    ctx.lineTo(right, y(v));
+    ctx.stroke();
+    ctx.textAlign = "right";
+    ctx.fillText(format.format(v), left - 8, y(v) + 4);
+  }
+  ctx.textAlign = "center";
+  points.forEach(([year], index) => {
+    if (index === 0 || index === points.length - 1 || (year % 10 === 0 && index < points.length - 2)) {
+      ctx.fillText(String(year), x(index), bottom + 20);
+    }
+  });
+  ctx.strokeStyle = "#1958a0";
+  ctx.fillStyle = "#1958a0";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  let connected = false;
+  points.forEach(([, value], index) => {
+    if (value === null) {
+      connected = false;
+      return;
+    }
+    if (connected && active) ctx.lineTo(x(index), y(value));
+    else ctx.moveTo(x(index), y(value));
+    connected = true;
+  });
+  ctx.stroke();
+  for (const [i, [, v]] of points.entries()) {
+    if (v === null) continue;
+    ctx.beginPath();
+    ctx.arc(x(i), y(v), 3.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+let requestId = 0;
+function getJsonp(url) {
+  return new Promise((resolve, reject) => {
+    const name = "wdiresponse" + (++requestId);
+    const script = document.createElement("script");
+    const timer = setTimeout(() => finish(null, new Error("World Bank timeout")), 18000);
+    function finish(value, error) {
+      clearTimeout(timer);
+      delete window[name];
+      script.remove();
+      if (error) reject(error);
+      else resolve(value);
+    }
+    window[name] = value => finish(value);
+    script.onerror = () => finish(null, new Error("World Bank request failed"));
+    script.src = url + "&format=jsonP&prefix=" + name;
+    document.head.append(script);
+  });
+}
+
+async function getPage(url) {
+  try {
+    const response = await fetch(url + "&format=json", {signal: AbortSignal.timeout(14000)});
+    if (!response.ok) throw new Error("World Bank HTTP " + response.status);
+    return await response.json();
+  } catch {
+    return getJsonp(url);
+  }
+}
+
+async function getIndicator(code) {
+  const url = apiBase + code + "?source=2&date=" + settings.from + ":" + settings.to + "&per_page=16000";
+  const response = await getPage(url);
+  if (!Array.isArray(response?.[1]) || !response[1].length) throw new Error(code + " returned no WDI data");
+  const [meta, rows] = response;
+  const pages = Number(meta.pages);
+  if (!Number.isInteger(pages) || pages < 1 || pages > 25) throw new Error(code + " invalid page count");
+  for (let page = 2; page <= pages; page++) {
+    const [, more] = await getPage(url + "&page=" + page);
+    if (!Array.isArray(more)) throw new Error(code + " incomplete response");
+    rows.push(...more);
+  }
+  if (rows.length !== Number(meta.total)) throw new Error(code + " incomplete series");
+  return {rows, updated: meta.lastupdated ?? ""};
+}
+
+function joinAnnual(results) {
+  const values = Object.create(null);
+  const known = new Set(settings.all.map(([code]) => code));
+  results.forEach(({rows}, index) => {
+    const seen = new Set();
+    for (const item of rows) {
+      const {countryiso3code: code, value} = item;
+      const year = Number(item.date);
+      if (!known.has(code) || !years.includes(year)) continue;
+      const key = code + "/" + year;
+      if (seen.has(key) || item.indicator?.id !== fields[index][2]) throw new Error("Unexpected World Bank key " + key);
+      seen.add(key);
+      const series = (values[code] ??= {});
+      (series[year] ??= Array(fields.length).fill(null))[index] = Number.isFinite(value) ? value : null;
+    }
+    if (!seen.size) throw new Error("Series has no country-year matches");
+  });
+  const updated = [...new Set(results.map(result => result.updated).filter(Boolean))].join(", ");
+  return {values, updated};
+}
+
+function populateYears(first, second) {
+  const allowed = (active ? years : settings.tableYears).map(year => [year, year]);
+  options("year-a", allowed, first);
+  options("year-b", allowed, second);
+}
+
+function populateEconomies(selected) {
+  const items = active ? settings.all : settings.rows;
+  options("economy", items.map(([code, name]) => [code, name + " (" + code + ")"]), selected);
+}
+
+function loadAnnual() {
+  if (active) return Promise.resolve(active);
+  if (pending) return pending;
+  byId("load").disabled = true;
+  setStatus("세계은행에서 1980–2025년 지표 5개를 불러오는 중입니다.");
+  pending = Promise.all(fields.map(([, , code]) => getIndicator(code))).then(results => {
+    active = joinAnnual(results);
+    populateYears(byId("year-a").value, byId("year-b").value);
+    populateEconomies(byId("economy").value);
+    byId("load").hidden = true;
+    setStatus("WDI API 1980–2025 / " + settings.all.length + "개 국가·지역·집계" + (active.updated ? " / 원자료 갱신 " + active.updated : ""));
+    renderComparison();
+    if (!byId("series-view").hidden) renderSeries();
+    return active;
+  }).catch(() => {
+    setStatus("세계은행 API에 연결하지 못했습니다. 2015년·2024년 원표를 계속 볼 수 있습니다.", true);
+    return null;
+  }).finally(() => {
+    pending = undefined;
+    byId("load").disabled = false;
+  });
+  return pending;
+}
+
+function download(data, filename, type) {
+  const url = URL.createObjectURL(new Blob([data], {type}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csv(rows, filename) {
+  const escapeCell = value => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+  download("\ufeff" + rows.map(row => row.map(escapeCell).join(",")).join("\r\n"), filename, "text/csv;charset=utf-8");
+}
+
+async function exportWorkbook() {
+  byId("xlsx").disabled = true;
+  try {
+    const data = await loadAnnual();
+    if (!data) return;
+    const panelHeader = ["WDI code", "Economy or aggregate", "Region", "Income group", "Year", "GDP (current USD)",
+      "Agriculture (% GDP)", "Industry (% GDP)", "Manufacturing (% GDP)", "Services (% GDP)"];
+    const panel = settings.all.flatMap(([code, name, region, income]) => years.map(year => {
+      const values = fields.map((_, i) => valueAt(data.values[code], year, i));
+      return [code, name, region, income, year, ...values.map((v, i) => i && v !== null ? v / 100 : v)];
+    }));
+    const snapshots = settings.rows.map(([code, name, , , values]) => [code, name, ...values.map((v, i) => i >= 2 && v !== null ? v / 100 : v)]);
+    const sourceRows = [
+      ["Source", "World Bank, World Development Indicators (source 2)"],
+      ["Annual data", "1980–2025. Missing observations are blank."],
+      ["Last updated (WDI API)", data.updated],
+      ["Original table", tableUrl],
+      ["Table snapshot", "2015 and 2024 values as displayed, with GDP in current USD billions."],
+      ["Units", "Annual Panel GDP is in current USD. Sector figures are shares of GDP."],
+      ["Manufacturing", "Manufacturing is included in Industry."],
+      ...fields.map(([label, , code]) => [label, code, "https://data.worldbank.org/indicator/" + code]),
+    ];
+    const sheetOne = {
+      name: "Table 4.2", rows: [["WDI code", "Economy or aggregate",
+        ...fields.flatMap(([label]) => settings.tableYears.map(year => label + " " + year))], ...snapshots],
+      widths: [12, 47, ...Array(10).fill(22)], percentages: [4, 5, 6, 7, 8, 9, 10, 11], numeric: [2, 3], filter: true,
+    };
+    const sheetTwo = {name: "Annual Panel", rows: [panelHeader, ...panel], widths: [12, 47, 56, 24, 12, 23, 22, 22, 24, 23], percentages: [6, 7, 8, 9], numeric: [5], filter: true};
+    const sheetThree = {name: "Sources", rows: [["Item", "Value", "Source URL"], ...sourceRows], widths: [26, 87, 58]};
+    download(createWorkbook([sheetOne, sheetTwo, sheetThree]), "WDI_Table_4_2_1980-2025.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  } catch {
+    setStatus("Excel 내보내기에 실패했습니다. 다시 시도해 주세요.", true);
+  } finally {
+    byId("xlsx").disabled = false;
+  }
+}
+
+function initialize() {
+  const regions = [...new Set(settings.all.filter(row => !aggregate(row)).map(row => row[2]))].sort();
+  const incomes = [...new Set(settings.all.filter(row => !aggregate(row)).map(row => row[3]).filter(Boolean))].sort();
+  options("region", [["all", "전체"], ["country", "국가·경제권만"], ["aggregate", "세계·지역·소득 집계"],
+    ...regions.map(region => ["region|" + region, region]), ...incomes.map(income => ["income|" + income, income])], "all");
+  populateYears(...settings.tableYears);
+  populateEconomies("KOR");
+  options("metric", fields.map(([, label, , unit], i) => [i, label + " (" + unit + ")"]), 0);
+  byId("search").addEventListener("input", renderComparison);
+  ["year-a", "year-b", "region"].forEach(id => byId(id).addEventListener("change", renderComparison));
+  ["economy", "metric"].forEach(id => byId(id).addEventListener("change", renderSeries));
+  byId("table-tab").addEventListener("click", () => showSeries(false));
+  byId("series-tab").addEventListener("click", () => showSeries(true));
+  byId("load").addEventListener("click", loadAnnual);
+  byId("xlsx").addEventListener("click", exportWorkbook);
+  byId("csv").addEventListener("click", () => {
+    const {yearA, yearB, rows} = currentRows();
+    csv([["Code", "Economy", ...fields.flatMap(([label, , , unit]) => [yearA, yearB].map(y => label + " " + y + " (" + unit + ")"))],
+      ...rows.map(({row, values}) => [row[0], row[1], ...values])], "WDI_4_2_" + yearA + "_" + yearB + ".csv");
+  });
+  byId("series-csv").addEventListener("click", () => {
+    const code = byId("economy").value;
+    csv([["Code", "Year", ...fields.map(([label, , , unit]) => label + " (" + unit + ")")],
+      ...seriesEntries().map(row => [code, ...row])], "WDI_4_2_" + code + ".csv");
+  });
+  setStatus("원표 2015년·2024년 / 확인된 " + settings.rows.length + "개 행");
+  renderComparison();
+}
+
+initialize();
+</script>
+</body>
+</html>

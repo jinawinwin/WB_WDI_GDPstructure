@@ -1,0 +1,38 @@
+name: Verify the published WB WDI dashboard
+on:
+  push:
+    branches: [wdi-economy-data]
+    paths: [.github/workflows/verify-economy-pages.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up the browser test client
+        run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Wait for the economy dashboard to be published
+        run: |
+          for attempt in $(seq 1 28); do
+            if curl -fsSL --max-time 10 https://jinawinwin.github.io/WB_WDI_GDPstructure/ -o "$RUNNER_TEMP/wdi-page.html" &&
+               grep -q '<title>WB WDI: Structure of economy</title>' "$RUNNER_TEMP/wdi-page.html"; then
+              exit 0
+            fi
+            sleep 8
+          done
+          exit 1
+      - name: Visit all seven tabs and download XLSX and PDF
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          node scripts/verify-economy-pages.cjs https://jinawinwin.github.io/WB_WDI_GDPstructure/ checks
+      - name: Upload browser visual checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WDI_economy_browser_check
+          path: |
+            checks/*.png
+            checks/*.pdf
+          if-no-files-found: ignore

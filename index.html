@@ -652,22 +652,41 @@ function populateEconomies(selected) {
   options("economy", items.map(([code, name]) => [code, name + " (" + code + ")"]), selected);
 }
 
+async function readAnnualData() {
+  try {
+    const response = await fetch("data/annual-data.json", {signal: AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error("Annual snapshot unavailable");
+    const data = await response.json();
+    const codes = fields.map(([, , code]) => code);
+    if (data.from !== settings.from || data.to !== settings.to ||
+        !Array.isArray(data.indicators) || data.indicators.length !== codes.length ||
+        !codes.every((code, i) => code === data.indicators[i]) ||
+        !data.values || typeof data.values !== "object" || !Object.keys(data.values).length) {
+      throw new Error("Annual snapshot does not match the dashboard");
+    }
+    return data;
+  } catch {
+    return joinAnnual(await Promise.all(fields.map(([, , code]) => getIndicator(code))));
+  }
+}
+
 function loadAnnual() {
   if (active) return Promise.resolve(active);
   if (pending) return pending;
   byId("load").disabled = true;
-  setStatus("세계은행에서 1980–2025년 지표 5개를 불러오는 중입니다.");
-  pending = Promise.all(fields.map(([, , code]) => getIndicator(code))).then(results => {
-    active = joinAnnual(results);
+  setStatus("1980–2025년 WDI 지표 5개를 불러오는 중입니다.");
+  pending = readAnnualData().then(data => {
+    active = data;
     populateYears(byId("year-a").value, byId("year-b").value);
     populateEconomies(byId("economy").value);
     byId("load").hidden = true;
-    setStatus("WDI API 1980–2025 / " + settings.all.length + "개 국가·지역·집계" + (active.updated ? " / 원자료 갱신 " + active.updated : ""));
+    const asOf = active.updated || active.retrieved;
+    setStatus("WDI 1980–2025 / " + settings.all.length + "개 국가·지역·집계" + (asOf ? " / 자료 기준 " + asOf : ""));
     renderComparison();
     if (!byId("series-view").hidden) renderSeries();
     return active;
   }).catch(() => {
-    setStatus("세계은행 API에 연결하지 못했습니다. 2015년·2024년 원표를 계속 볼 수 있습니다.", true);
+    setStatus("장기 자료를 불러오지 못했습니다. 2015년·2024년 원표를 계속 볼 수 있습니다.", true);
     return null;
   }).finally(() => {
     pending = undefined;

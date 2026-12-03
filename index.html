@@ -276,6 +276,7 @@ function createAnnualWorkbook(settings, data) {
         ["Source", "World Bank, World Development Indicators (source 2)"],
         ["Annual data", settings.from + "–" + settings.to + ". Missing observations are blank."],
         ["Last updated (WDI API)", data.updated ?? ""],
+        ["Download source", data.source ?? "World Bank Indicators API"],
         ["Retrieved (UTC)", data.retrieved ?? new Date().toISOString().slice(0, 10)],
         ["Original table", "https://wdi.worldbank.org/table/4.2"],
         ["Table snapshot", "2015 and 2024 values as displayed, with GDP in current USD billions."],

@@ -5,15 +5,19 @@ from datetime import datetime, timezone
 from math import isfinite
 from pathlib import Path
 import argparse
+import csv
+import io
 import json
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 API = "https://api.worldbank.org/v2/country/all/indicator/"
+BULK = "https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip"
 
 
 def fetch_page(indicator, start, end, page):
@@ -53,16 +57,18 @@ def fetch_indicator(indicator, start, end):
     return str(meta["lastupdated"]), rows
 
 
-def panel(snapshot):
+def panel(snapshot, series=None, source="World Bank Indicators API"):
     first, last = snapshot["from"], snapshot["to"]
     indicators = [row[2] for row in snapshot["indicators"]]
     known = {row[0] for row in snapshot["all"]}
     values = {}
     latest = set()
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        series = list(pool.map(lambda code: fetch_indicator(code, first, last), indicators))
+    if series is None:
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            series = list(pool.map(lambda code: fetch_indicator(code, first, last), indicators))
     for i, (indicator, (updated, observations)) in enumerate(zip(indicators, series)):
-        latest.add(updated)
+        if updated:
+            latest.add(updated)
         seen = set()
         present_years = set()
         for row in observations:
@@ -84,15 +90,43 @@ def panel(snapshot):
     return {
         "from": first, "to": last, "indicators": indicators, "values": values,
         "updated": ", ".join(sorted(latest)), "retrieved": datetime.now(timezone.utc).date().isoformat(),
+        "source": source,
     }
+
+
+def read_archive(archive, snapshot):
+    indicators = [item[2] for item in snapshot["indicators"]]
+    rows = {code: [] for code in indicators}
+    known = {item[0] for item in snapshot["all"]}
+    years = [str(year) for year in range(snapshot["from"], snapshot["to"] + 1)]
+    with ZipFile(archive) as bundle:
+        filename = next(name for name in bundle.namelist() if Path(name).name.lower() == "wdidata.csv")
+        with bundle.open(filename) as stream, io.TextIOWrapper(stream, encoding="utf-8-sig", newline="") as source:
+            reader = csv.DictReader(source)
+            required = {"Country Code", "Indicator Code", *years}
+            if not required.issubset(reader.fieldnames or []):
+                raise ValueError("The bulk archive is missing country, indicator or year columns")
+            for row in reader:
+                code, indicator = row["Country Code"], row["Indicator Code"]
+                if code not in known or indicator not in rows:
+                    continue
+                for year in years:
+                    value = row[year]
+                    rows[indicator].append({
+                        "countryiso3code": code, "date": year, "indicator": {"id": indicator},
+                        "value": float(value) if value else None,
+                    })
+    return panel(snapshot, [("", rows[indicator]) for indicator in indicators], BULK)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--archive", type=Path, help="World Bank WDI_CSV.zip bulk export")
     args = parser.parse_args()
     snapshot = json.loads((ROOT / "snapshot.json").read_text(encoding="utf8"))
-    data = json.dumps(panel(snapshot), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    result = read_archive(args.archive, snapshot) if args.archive else panel(snapshot)
+    data = json.dumps(result, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     pending = args.output.with_suffix(".tmp")
     pending.write_text(data + "\n", encoding="utf8")

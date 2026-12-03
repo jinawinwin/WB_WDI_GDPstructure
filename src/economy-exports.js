@@ -3,7 +3,7 @@
 const economyDownloads = (() => {
   const color = {navy: "#122943", ink: "#1b3148", muted: "#526a7f", pale: "#e9f2f9", line: "#d7e3ed"};
   const width = 842, height = 595, gutter = 27;
-  const panelFont = '"Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
+  const panelFont = '"WDI Korean", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
 
   function save(blob, filename) {
     const url = URL.createObjectURL(blob);

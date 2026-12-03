@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "WDI Korean";
+  src: url("vendor/wdi-korean.woff") format("woff");
+  font-weight: 400;
+  unicode-range: U+AC00-D7A3;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --navy: #122943;
@@ -8,7 +16,7 @@
   --line: #d7e3ed;
   --paper: #fff;
   --base: #f2f6fa;
-  font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  font-family: "Pretendard", "Noto Sans KR", "WDI Korean", system-ui, sans-serif;
   font-size: 14px;
 }
 *, *::before, *::after { box-sizing: border-box; }

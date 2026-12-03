@@ -16,6 +16,7 @@ const aliases = {KOR: "한국 대한민국 South Korea", PRK: "북한 North Kore
 const num = new Intl.NumberFormat("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const signNum = new Intl.NumberFormat("en-US", {signDisplay: "exceptZero", maximumFractionDigits: 1});
 const pageSize = 20;
+const dashboardFont = document.fonts?.load('12px "WDI Korean"', "자료").catch(() => []);
 const cache = new Map();
 const savedOptions = new Map();
 const $ = id => document.getElementById(id);
@@ -103,7 +104,7 @@ async function showTable(id) {
   $("status").textContent = "데이터를 불러오는 중입니다.";
   renderNavigation(table);
   try {
-    const data = await fetchTable(table);
+    const [data] = await Promise.all([fetchTable(table), dashboardFont]);
     if (request !== navigation) return;
     state.data = data;
     const defaults = table.default ?? [2015, 2023];

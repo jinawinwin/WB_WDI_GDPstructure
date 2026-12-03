@@ -5,7 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="세계은행 WDI 표 4.2~4.8의 1980~2025년 경제구조 데이터를 비교합니다.">
   <title>WB WDI: Structure of economy</title>
-  <style>:root {
+  <style>@font-face {
+  font-family: "WDI Korean";
+  src: url("vendor/wdi-korean.woff") format("woff");
+  font-weight: 400;
+  unicode-range: U+AC00-D7A3;
+  font-display: swap;
+}
+
+:root {
   color-scheme: light;
   --navy: #122943;
   --ink: #1b3148;
@@ -15,7 +23,7 @@
   --line: #d7e3ed;
   --paper: #fff;
   --base: #f2f6fa;
-  font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  font-family: "Pretendard", "Noto Sans KR", "WDI Korean", system-ui, sans-serif;
   font-size: 14px;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -429,7 +437,7 @@ const economyPlots = (() => {
   const palette = ["#0a5c95", "#08796b"];
   const tickFormat = new Intl.NumberFormat("en-US", {notation: "compact", maximumFractionDigits: 1});
   const valueFormat = new Intl.NumberFormat("en-US", {maximumFractionDigits: 1});
-  const font = "system-ui, sans-serif";
+  const font = '"WDI Korean", system-ui, sans-serif';
 
   function setup(canvas) {
     const width = Math.max(240, Math.round(canvas.getBoundingClientRect().width));
@@ -594,7 +602,7 @@ const economyPlots = (() => {
 const economyDownloads = (() => {
   const color = {navy: "#122943", ink: "#1b3148", muted: "#526a7f", pale: "#e9f2f9", line: "#d7e3ed"};
   const width = 842, height = 595, gutter = 27;
-  const panelFont = '"Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
+  const panelFont = '"WDI Korean", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
 
   function save(blob, filename) {
     const url = URL.createObjectURL(blob);
@@ -852,6 +860,7 @@ const aliases = {KOR: "한국 대한민국 South Korea", PRK: "북한 North Kore
 const num = new Intl.NumberFormat("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const signNum = new Intl.NumberFormat("en-US", {signDisplay: "exceptZero", maximumFractionDigits: 1});
 const pageSize = 20;
+const dashboardFont = document.fonts?.load('12px "WDI Korean"', "자료").catch(() => []);
 const cache = new Map();
 const savedOptions = new Map();
 const $ = id => document.getElementById(id);
@@ -939,7 +948,7 @@ async function showTable(id) {
   $("status").textContent = "데이터를 불러오는 중입니다.";
   renderNavigation(table);
   try {
-    const data = await fetchTable(table);
+    const [data] = await Promise.all([fetchTable(table), dashboardFont]);
     if (request !== navigation) return;
     state.data = data;
     const defaults = table.default ?? [2015, 2023];

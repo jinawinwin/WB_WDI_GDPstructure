@@ -8,7 +8,7 @@ const economyPlots = (() => {
   const palette = ["#0a5c95", "#08796b"];
   const tickFormat = new Intl.NumberFormat("en-US", {notation: "compact", maximumFractionDigits: 1});
   const valueFormat = new Intl.NumberFormat("en-US", {maximumFractionDigits: 1});
-  const font = "system-ui, sans-serif";
+  const font = '"WDI Korean", system-ui, sans-serif';
 
   function setup(canvas) {
     const width = Math.max(240, Math.round(canvas.getBoundingClientRect().width));
